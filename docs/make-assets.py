@@ -558,8 +558,19 @@ MOCK = """<style id="still">*, *::before, *::after { transition: none !important
     'library.image': ({ id, size }) => ({ id, dataUrl: (data.images[id] || {})[size || 'thumb'] || null }),
     'player.playAlbum': () => ({ ok: true }),
     'player.playTracks': () => ({ ok: true }),
-    'player.enqueue': () => ({ ok: true })
+    'player.enqueue': () => ({ ok: true }),
+    // Connect OneDrive (od=out, pending, in, browse): an invented code and invented folders.
+    'onedrive.status': () => OD,
+    'onedrive.connect': () => OD,
+    'onedrive.browse': () => ({ folder: { id: null, name: null, parentId: null, chosen: false }, folders: [['Documents', 4], ['Lossless Library', 0], ['Music', 3], ['Pictures', 2], ['Vinyl Transfers', 0]].map(([name, children], i) => ({ id: 'F!' + i, name, children, chosen: name === 'Lossless Library' })) }),
+    'onedrive.setFolders': () => OD
   }
+  const OD = {
+    out: { state: 'signed-out' },
+    pending: { state: 'pending', code: { userCode: 'K7QM-2XPA', verifyUri: 'https://www.microsoft.com/link', expiresAt: Date.now() + 14.6 * 60000 } },
+    in: { state: 'signed-in', folders: [{ id: 'F!1', name: 'Lossless Library', tracks: 412 }], syncing: false, syncedAt: 1, error: null },
+    browse: { state: 'signed-in', folders: [], syncing: false, syncedAt: null, error: null }
+  }[q.get('od') || 'out']
   window.orca = {
     locale: q.get('lang') || 'en',
     storage: { get: async (key) => (key === 'skin' ? q.get('skin') : null), set: async () => {} },
@@ -592,6 +603,7 @@ MOCK = """<style id="still">*, *::before, *::after { transition: none !important
     if (q.get('genre')) A.openGenre(q.get('genre'))
     if (q.get('q')) A.search(q.get('q'))
     if (q.get('folders')) A.openFolders()
+    if (q.get('od')) A.openOneDrive()
     // The folder picker: tick cards (pick=0,2), paste a path, press "Use these folders".
     if (q.get('pick') || q.get('paste') || q.get('use'))
       setTimeout(() => {
@@ -906,6 +918,12 @@ N400B = [
     ('Scanning', '&tab=library&lib=scanning'),
     ('Track menu', '&tab=library&album=al06&art=violet&menu=2'),
 ]
+NOD = [
+    ('OneDrive: connect', '&tab=library&od=out'),
+    ('OneDrive: the code', '&tab=library&od=pending'),
+    ('OneDrive: connected', '&tab=library&od=in'),
+    ('OneDrive: choose folders', '&tab=library&od=browse'),
+]
 N400C = [
     ('Nothing found', '&tab=library&lib=empty'),
     ('Folder missing', '&tab=library&lib=missing'),
@@ -957,7 +975,8 @@ def review(chrome, work, out, only=None):
         jobs += [(f'{theme}-240a', N240, 240, 603, 2, theme), (f'{theme}-240b', N240B, 240, 603, 2, theme),
                  (f'{theme}-400a', N400, 400, 800, 1, theme), (f'{theme}-400b', N400B, 400, 800, 1, theme),
                  (f'{theme}-400c', N400C, 400, 800, 1, theme), (f'{theme}-240p', N240P, 240, 603, 2, theme),
-                 (f'{theme}-400p', N400P, 400, 800, 1, theme)]
+                 (f'{theme}-400p', N400P, 400, 800, 1, theme), (f'{theme}-240od', NOD, 240, 603, 2, theme),
+                 (f'{theme}-400od', NOD, 400, 800, 1, theme)]
         jobs += [(f'{theme}-{name}', [(label, extra)], 1100, 800, 1, theme) for name, label, extra in WIDE]
     for name, frames, w, h, dpr, theme in jobs:
         if only and name not in only:

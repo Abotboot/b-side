@@ -50,6 +50,50 @@ const MIN_SUGGESTED_TRACKS = 20
 const MUSIC_NAMES = new Set(['music', 'música', 'musica', 'musik', 'musique', 'muziek', 'musiikki', 'muzyka', 'hudba', 'zene', '音楽', '音乐', '音樂', '음악', 'музыка', 'музика'])
 
 /**
+ * A collection that is both in a library folder (the PC's synced copy of a OneDrive folder) and
+ * connected through "Connect OneDrive" is listed once. Folder by folder, where a folder is on both
+ * sides: the PC's copy when every track of it is on the PC (it plays offline, at once), else
+ * OneDrive's, which streams without filling the disk (a cloud-only file played from the PC would be
+ * downloaded by OneDrive). Folders without music (an artist's picture) come from OneDrive.
+ * `folders`: cloud.folderPaths(); `driveRoots`: the PC's OneDrive folders (oneDriveRoots()).
+ */
+export function oneCopy(files, cloudRecords, folders, driveRoots) {
+  if (!cloudRecords.length || !folders.length || !driveRoots.length) return [...files, ...cloudRecords]
+  const sep = String.fromCharCode(92)
+  const dirOf = (key) => key.slice(0, key.lastIndexOf(sep))
+  const localByDir = new Map()
+  for (const f of files) {
+    const dir = dirOf(pathKey(f.path))
+    if (!localByDir.has(dir)) localByDir.set(dir, [])
+    localByDir.get(dir).push(f)
+  }
+  // Each cloud record's local twin folder (the first OneDrive on the PC that has it).
+  const bases = folders.map((f) => ({ root: pathKey(f.root), locals: driveRoots.map((r) => pathKey(win32.join(r, ...f.names))) }))
+  const cloudByDir = new Map()
+  for (const r of cloudRecords) {
+    const key = pathKey(r.path)
+    const base = bases.find((b) => key.startsWith(b.root))
+    if (!base) continue
+    const rel = key.slice(base.root.length)
+    const local = base.locals.map((l) => `${l}${sep}${rel}`).find((p) => localByDir.has(dirOf(p)))
+    if (!local) continue
+    const dir = dirOf(local)
+    if (!cloudByDir.has(dir)) cloudByDir.set(dir, [])
+    cloudByDir.get(dir).push(r)
+  }
+  const dropLocal = new Set()
+  const dropCloud = new Set()
+  for (const [dir, cloudSide] of cloudByDir) {
+    const audio = localByDir.get(dir).filter((f) => f.kind === 'audio')
+    const onPc = audio.length > 0 && audio.every((f) => !isCloudOnly(f.attrs))
+    if (onPc) for (const r of cloudSide) dropCloud.add(r)
+    else for (const f of localByDir.get(dir)) dropLocal.add(f)
+  }
+  if (!dropLocal.size && !dropCloud.size) return [...files, ...cloudRecords]
+  return [...files.filter((f) => !dropLocal.has(f)), ...cloudRecords.filter((r) => !dropCloud.has(r))]
+}
+
+/**
  * Every OneDrive folder Windows tells about (personal and work): from the environment, and from
  * OneDrive's own registry keys, since Orca may start the worker without those variables.
  */
@@ -107,8 +151,9 @@ export function createLibrary({ helper, settings = null, env = process.env, oneD
   let version = 0 // changes with every new model (a scan, a OneDrive sync), for the panel
   const images = createImageStore({ helper, cacheDir, localCopy: (path) => cloud?.localCopy(path) ?? null, cloudDir: cloud?.thumbDir ?? null })
 
+  let driveRoots = [] // the PC's OneDrive folders, for oneCopy(); read when the library loads
   const build = () => {
-    model = buildModel(cloud ? [...files, ...cloud.records()] : files)
+    model = buildModel(cloud ? oneCopy(files, cloud.records(), cloud.folderPaths?.() ?? [], driveRoots) : files)
     index = createSearchIndex(model)
     version = Math.max(version + 1, now())
   }
@@ -122,6 +167,7 @@ export function createLibrary({ helper, settings = null, env = process.env, oneD
   const ensureLoaded = () =>
     (loading ??= (async () => {
       await cloud?.ensureLoaded().catch(() => {})
+      if (cloud) driveRoots = await oneDrive().catch(() => [])
       const saved = await loadIndex(cacheDir)
       if (saved && scannedAt === null) {
         setIndex(saved.files, saved.folders, saved.scannedAt ?? null)

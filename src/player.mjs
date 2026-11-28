@@ -303,6 +303,8 @@ export function createHandlers({
     'player.state': () =>
       (stateInFlight ??= call('state')
         .then((raw) => {
+          // A OneDrive queue gets its next links (and fresh ones) while the panel looks.
+          playback.tick?.()
           const result = shapeState(raw)
           // The library's ids of the playing file, when it is in the index (never its path).
           if (result.track) Object.assign(result.track, library.idsForPath(raw.track.fileName))

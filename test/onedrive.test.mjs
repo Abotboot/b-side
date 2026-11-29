@@ -800,6 +800,26 @@ test('a rebuild or a "play next" never replaces a playlist AIMP switched to whil
   assert.deepEqual(aimp.s.list, [mine])
 })
 
+test('a play started from OneDrive stops if AIMP switches to something else before the steps', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(4)
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  const nexts = []
+  // Right after B-Side's /INSERT, the person opens their own file.
+  const call = async (cmd, args) => {
+    const out = await aimp.call(cmd, args)
+    if (cmd === 'insertFile') Object.assign(aimp.s, { list: [mine], idx: 0, state: 'playing' })
+    if (cmd === 'next') nexts.push(aimp.s.list[aimp.s.idx])
+    return out
+  }
+  const playback = createPlayback({ call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(playback.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
+  assert.deepEqual(nexts, [], 'no Next sent into their playlist')
+  assert.deepEqual(aimp.s.list, [mine])
+  assert.equal(aimp.s.mute, false, 'unmuted again')
+})
+
 test('a refused "add to the end" leaves nothing behind for a later look', async () => {
   const dir = await tempDir()
   const aimp = fakeAimp({ numberOf: numberIn })

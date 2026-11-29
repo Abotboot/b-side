@@ -383,13 +383,30 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         if (!restore.mute) await call('mute', { on: true })
         if (restore.shuffle) await call('shuffle', { on: false })
       }
-      const list = await insertCloud(entries)
+      // Until the steps are done, AIMP must stay on B-Side's silence or its links: a person who
+      // switches AIMP to something else meanwhile gets no /INSERT and no Next in their playlist.
+      const changed = () => codedError('aimp_error', 'AIMP switched to something else while B-Side started the queue')
+      const onSilence = async () => {
+        const r = await call('state').catch(() => null)
+        return Boolean(r?.running && r.track?.active && isStub(r.track.fileName))
+      }
+      const list = await insertCloud(entries, { onQueue: onSilence })
+      if (!list) throw changed()
       queue = []
       cq = { list: tracks, added: entries.map((e) => ({ i: e.i, at: now(), aimp: e.aimp })), last: -1 }
       await keepCloudQueue()
       await sleep(APPEND_MS) // AIMP adds the tracks a moment after the request
+      const onOurs = async () => {
+        const r = await call('state').catch(() => null)
+        const t = r?.running && r.track?.active ? r.track : null
+        return Boolean(t && (isStub(t.fileName) || addedIndex(t) >= 0))
+      }
       // From the silence, the chosen entry is k + 1 steps away.
       for (let step = 0; step <= k; step++) {
+        if (!(await onOurs())) {
+          await drop(list)
+          throw changed()
+        }
         await call('next', {})
         await sleep(STEP_MS)
       }

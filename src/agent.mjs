@@ -360,19 +360,23 @@ export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = 
     listening: () => server.listening,
     listen: () =>
       new Promise((resolve) => {
+        // Both listeners go once either one fires, so retries never pile them up.
         const failed = (error) => {
+          server.off('listening', ok)
           // Said once per cause, not at every retry (another program may hold the port).
           if (error.code !== lastListenError) log(`agent: cannot listen on 127.0.0.1:${port} (${error.code ?? error.message}); agents cannot reach B-Side`)
           lastListenError = error.code
           resolve(false)
         }
-        server.once('error', failed)
-        server.listen(port, '127.0.0.1', () => {
+        const ok = () => {
           server.off('error', failed)
           server.unref() // never what keeps a process alive
           lastListenError = null
           resolve(true)
-        })
+        }
+        server.once('error', failed)
+        server.once('listening', ok)
+        server.listen(port, '127.0.0.1')
       }),
     close: () => new Promise((resolve) => (server.listening ? server.close(() => resolve()) : resolve()))
   }

@@ -51,9 +51,9 @@ const MUSIC_NAMES = new Set(['music', 'música', 'musica', 'musik', 'musique', '
 
 /**
  * A collection that is both in a library folder (the PC's synced copy of a OneDrive folder) and
- * connected through "Connect OneDrive" is listed once. Folder by folder, where a folder is on both
- * sides: the PC's copy when every track OneDrive has there is on the PC too, not only in the cloud
- * (it plays offline, at once), else OneDrive's, which streams without filling the disk (a cloud-only
+ * connected through "Connect OneDrive" is listed once. Folder by folder, where a folder holds the
+ * same tracks on both sides (else both are kept): the PC's copy when every track is on the PC, not
+ * only in the cloud (it plays offline, at once), else OneDrive's, which streams without filling the disk (a cloud-only
  * file played from the PC would be downloaded by OneDrive). Folders without music (an artist's
  * picture) come from OneDrive. Only the PC's personal OneDrive of the same account counts: `drives`
  * are [{ root, cid }] (personalOneDrives()), and a chosen folder's id starts with its drive's cid.
@@ -97,8 +97,15 @@ export function oneCopy(files, cloudRecords, folders, drives) {
     const local = localByDir.get(dir)
     const localAudio = local.filter((f) => f.kind === 'audio')
     const cloudAudio = cloudSide.filter((c) => c.r.kind === 'audio')
-    const onPc = localAudio.length > 0 && localAudio.every(resident) && cloudAudio.every((c) => resident(localByKey.get(c.twin)))
-    if (onPc) for (const c of cloudSide) dropCloud.add(c.r)
+    // The same tracks on both sides (by name), or both are kept: hiding a track is worse than a
+    // folder shown twice while OneDrive syncs.
+    if (!localAudio.length && !cloudAudio.length) {
+      for (const f of local) dropLocal.add(f) // no music here (an artist's picture): OneDrive's
+      continue
+    }
+    const twins = new Set(cloudAudio.map((c) => c.twin))
+    if (localAudio.length !== cloudAudio.length || !localAudio.every((f) => twins.has(pathKey(f.path)))) continue
+    if (localAudio.every(resident)) for (const c of cloudSide) dropCloud.add(c.r)
     else for (const f of local) dropLocal.add(f)
   }
   if (!dropLocal.size && !dropCloud.size) return [...files, ...cloudRecords]

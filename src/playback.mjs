@@ -301,16 +301,26 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         if (Math.abs(t.durationMs - ms) > 2500) continue
         agree++
       }
-      if (agree) hits.push(k)
+      if (agree) hits.push({ k, off: ms && t.durationMs > 0 ? Math.abs(t.durationMs - ms) : 0 })
     }
-    if (hits.length <= 1) return hits.length ? hits[0] : -1
+    if (hits.length <= 1) return hits.length ? hits[0].k : -1
+    // The closest length first (AIMP's helper reports no disc number), then the nearest at or after
+    // the last entry seen.
+    const best = Math.min(...hits.map((h) => h.off))
+    const close = hits.filter((h) => h.off - best < 400).map((h) => h.k)
     const from = Math.max(cq.last, 0)
-    return hits.find((k) => k >= from) ?? hits[hits.length - 1]
+    return close.find((k) => k >= from) ?? close[close.length - 1]
   }
 
   // AIMP's track now, and the cloud queue's entry it plays (-1: not B-Side's queue). Read again right
   // before B-Side changes AIMP's playlist, so a person who switched AIMP to something else meanwhile
   // never gets B-Side's links in their own list.
+  // A playCloud guard: AIMP still plays added entry `k`; it brings the position and pause to keep.
+  const stillOn = (k) => async () => {
+    const w = await whereAimp()
+    return w.k === k ? { positionMs: w.raw.positionMs ?? 0, paused: w.raw.state === 'paused' } : null
+  }
+
   async function whereAimp() {
     const raw = await call('state').catch(() => null)
     const track = raw?.running && raw.track?.active && raw.state !== 'stopped' ? raw.track : null
@@ -319,7 +329,9 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
 
   // Plays `tracks` (some from OneDrive) from `start`; see the header. Returns once AIMP is on the
   // chosen track (its sound may take a few more seconds).
-  async function playCloud(tracks, { start = 0, resumeMs = 0, paused = false } = {}) {
+  // `guard`, when given, is asked right before AIMP's playlist is replaced (after the links came):
+  // false leaves AIMP alone (a rebuild while the person switched to something else).
+  async function playCloud(tracks, { start = 0, resumeMs = 0, paused = false, guard = null } = {}) {
     const lo = Math.max(0, start - BEFORE_MAX)
     const hi = chunkEnd(tracks, start)
     const entries = await entriesOf(tracks.slice(lo, hi), lo)
@@ -327,6 +339,13 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
     let k = entries.findIndex((e) => e.i >= start)
     if (k < 0) k = entries.length - 1
     const stub = await stubFile()
+    // A guard may also bring where AIMP is now (it was read after the links came).
+    const g = guard ? await guard() : true
+    if (!g) return { ok: false, skipped: true }
+    if (typeof g === 'object') {
+      resumeMs = g.positionMs ?? resumeMs
+      paused = g.paused ?? paused
+    }
     const raw = await call('state').catch(() => null)
     const restore = { mute: Boolean(raw?.mute), shuffle: Boolean(raw?.shuffle), running: Boolean(raw?.running) }
     try {
@@ -572,8 +591,8 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
     const mine = cq.added[k]
     if ((ahead && t - ahead.at > LINK_REFRESH_MS) || (raw.state === 'paused' && cq.list[mine.i]?.cloud && t - mine.at > LINK_REFRESH_MS)) {
       const tracks = await cloudTracks()
-      const now1 = await whereAimp()
-      if (tracks && now1.k === k) await playCloud(tracks, { start: mine.i, resumeMs: now1.raw.positionMs ?? 0, paused: now1.raw.state === 'paused' })
+      if (!tracks) return
+      await playCloud(tracks, { start: mine.i, guard: stillOn(k) })
       return
     }
     // The second to last entry plays: the next chunk of links.
@@ -602,6 +621,13 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
 
   return {
     restored,
+    /** Forgets the cloud queue and deletes its files (Disconnect): ids, album names, any list left. */
+    async forgetCloud() {
+      await restored
+      cq = null
+      await fs.unlink(join(dir, CLOUD_QUEUE_FILE)).catch(() => {})
+      await cleanCloudLists(dir, fs)
+    },
     /**
      * The B-Side cloud track AIMP plays when it reports no file name (a web address, AIMP 4.60):
      * the one of the cloud queue with AIMP's track number (and disc), or null when unsure.
@@ -662,17 +688,23 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
           const list = k >= 0 ? await cloudTracks() : null
           if (list) {
             const i = cq.added[k].i
-            if (mode === 'next') return play([...list.slice(0, i + 1), ...tracks, ...list.slice(i + 1)], { start: i, resumeMs: raw.positionMs ?? 0, paused: raw.state === 'paused' })
+            const left = () => codedError('aimp_error', 'AIMP no longer plays the B-Side queue')
+            if (mode === 'next') {
+              const r = await playCloud([...list.slice(0, i + 1), ...tracks, ...list.slice(i + 1)], { start: i, guard: stillOn(k) })
+              if (r.skipped) throw left()
+              return r
+            }
             const all = [...list, ...tracks].slice(0, MAX_TRACKS)
             const next = Math.max(...cq.added.map((a) => a.i)) + 1
-            cq.list = all
-            // Everything was in AIMP already: the added tracks follow at once.
+            // Everything was in AIMP already: the added tracks follow at once. The queue changes
+            // only once that worked, so a refused request leaves nothing behind for tick().
             if (next === list.length) {
               const entries = await entriesOf(all.slice(next, chunkEnd(all, next)), next)
-              if ((await whereAimp()).k < 0) throw codedError('aimp_error', 'AIMP no longer plays the B-Side queue')
+              if ((await whereAimp()).k < 0) throw left()
               await insertCloud(entries)
               cq.added.push(...entries.map((e) => ({ i: e.i, at: now(), aimp: e.aimp })))
             }
+            cq.list = all
             await keepCloudQueue()
             return { ok: true }
           }

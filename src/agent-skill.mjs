@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, readFile, realpath, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join, relative } from 'node:path'
 import { DJ_PATH, MCP_PORT } from './agent.mjs'
 
 export const SKILL_NAME = 'b-side'
@@ -85,7 +85,11 @@ export async function syncSkill(on, { home = homedir(), port = MCP_PORT, fs = { 
     if (!(await fs.stat(root).then((st) => st.isDirectory(), () => false))) continue // that agent is not here
     const skills = join(root, 'skills')
     const dir = join(skills, SKILL_NAME)
-    if ((await isLink(fs, dir)) || (await isLink(fs, file))) continue
+    // No link or junction anywhere from the agent's folder down: each could send the write or the
+    // removal somewhere else.
+    let linked = false
+    for (const p of [root, skills, dir, file]) if (await isLink(fs, p)) linked = true
+    if (linked) continue
     const current = await fs.readFile(file, 'utf8').catch((e) => (e.code === 'ENOENT' ? null : undefined))
     if (current === undefined) continue // unreadable: not touched
     if (on) {
@@ -93,8 +97,8 @@ export async function syncSkill(on, { home = homedir(), port = MCP_PORT, fs = { 
       if (current !== null && !isOurs(current, port)) continue // someone else's skill of that name
       await fs.mkdir(dir, { recursive: true })
       // The folder must really be inside the agent's skills folder (no link on the way).
-      const [realDir, realSkills] = await Promise.all([fs.realpath(dir), fs.realpath(skills)])
-      if (dirname(realDir).toLowerCase() !== realSkills.toLowerCase()) continue
+      const expected = join(await fs.realpath(home), relative(home, dir))
+      if ((await fs.realpath(dir)).toLowerCase() !== expected.toLowerCase()) continue
       await fs.writeFile(file, text, { encoding: 'utf8', flag: current === null ? 'wx' : 'w' })
       changed.push(file)
     } else if (current !== null && isOurs(current, port)) {

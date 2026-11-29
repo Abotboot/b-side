@@ -745,6 +745,83 @@ test('a OneDrive link is told apart by album and length when numbers repeat or a
   assert.equal(playback.cloudGuess({ trackNumber: 1, album: 'One', durationMs: 200000 }), 'a1')
   assert.equal(playback.cloudGuess({ trackNumber: 0, album: 'Two', durationMs: 90000 }), 'c0', 'no number: album and length')
   assert.equal(playback.cloudGuess({ trackNumber: 0, album: '', durationMs: 0 }), null, 'nothing to go by')
+  // Same number and album, lengths 1 s apart: the closest length wins.
+  const twins = [
+    { id: 'p1', path: `${VIRTUAL_ROOT}F!1` + String.fromCharCode(92) + 'p1.flac', cloud: true, number: 1, album: 'Same', durationMs: 180000 },
+    { id: 'q1', path: `${VIRTUAL_ROOT}F!1` + String.fromCharCode(92) + 'q1.flac', cloud: true, number: 1, album: 'Same', durationMs: 181000 }
+  ]
+  const aimp2 = fakeAimp({ albumOf: () => 'Same', numberOf: () => 1, msOf: (u) => (u.includes('q1') ? 181000 : 180000) })
+  const p2 = createPlayback({ call: aimp2.call, resolveTracks: async () => twins, albumTracks: async () => twins, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 181000 }), 'q1')
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180000 }), 'p1')
+})
+
+test('a rebuild or a "play next" never replaces a playlist AIMP switched to while the links came', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(4)
+  let clock = 1e6
+  let switchAway = false
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  const cloudEntry = async (p) => {
+    if (switchAway) Object.assign(aimp.s, { list: [mine], idx: 0, state: 'paused' })
+    return link(p)
+  }
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry, dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't2' })
+  aimp.s.state = 'paused'
+  clock += LINK_REFRESH_MS + 60000
+  switchAway = true
+  await playback.tick()
+  assert.equal(aimp.s.opened.length, 1, 'no rebuild over their file')
+  assert.deepEqual(aimp.s.list, [mine])
+  // "Play next" while the links come: refused, nothing changes.
+  switchAway = false
+  await playback.playAlbum({ albumId: 'l1', trackId: 't2' })
+  switchAway = true
+  await assert.rejects(playback.enqueue({ trackIds: ['t4'], mode: 'next' }), { code: 'aimp_error' })
+  assert.deepEqual(aimp.s.list, [mine])
+})
+
+test('a refused "add to the end" leaves nothing behind for a later look', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(3)
+  let clock = 1e6
+  let switchAway = false
+  let saved = null
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  const cloudEntry = async (p) => {
+    if (switchAway) {
+      saved = { ...aimp.s, list: [...aimp.s.list] }
+      Object.assign(aimp.s, { list: [mine], idx: 0 })
+    }
+    return link(p)
+  }
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry, dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't1' })
+  switchAway = true
+  await assert.rejects(playback.enqueue({ trackIds: ['t3'], mode: 'end' }), { code: 'aimp_error' })
+  // Back to B-Side's queue: a look adds nothing that was refused.
+  switchAway = false
+  Object.assign(aimp.s, { list: saved.list, idx: saved.idx })
+  const before = aimp.s.list.length
+  clock += 10000
+  await playback.tick()
+  assert.equal(aimp.s.list.length, before)
+})
+
+test('Disconnect forgets the cloud play queue (its ids and album names)', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(2)
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1' })
+  assert.ok((await readdir(dir)).includes('cloud-queue.json'))
+  await playback.forgetCloud()
+  assert.equal((await readdir(dir)).includes('cloud-queue.json'), false)
+  assert.equal(playback.cloudGuess({ trackNumber: 1 }), null)
 })
 
 test('links that would expire during a long pause are replaced, and AIMP stays paused where it was', async () => {
@@ -939,8 +1016,8 @@ test('a collection both in a library folder and connected through OneDrive is li
   const names = (out) => out.map((r) => `${r.cloud ? 'cloud' : 'pc'} ${r.path.split(B).slice(-2).join('/')}`).sort()
   assert.deepEqual(names(oneCopy(files, cloud, folders, drives)), [
     'cloud A/artist.jpg', 'cloud Half synced/01 h.flac', 'cloud Half synced/02 i.flac', 'cloud In cloud/01 z.flac', 'cloud In cloud/cover.jpg',
-    'cloud Only there/01 v.flac', 'pc On PC/01 x.flac', 'pc On PC/02 y.flac', 'pc Only here/01 w.flac'
-  ], 'a folder OneDrive has more of than the PC comes whole from OneDrive')
+    'cloud Only there/01 v.flac', 'pc Half synced/01 h.flac', 'pc On PC/01 x.flac', 'pc On PC/02 y.flac', 'pc Only here/01 w.flac'
+  ], 'a folder whose tracks differ between the PC and OneDrive keeps both sides: no track is hidden')
   const both = files.length + cloud.length
   assert.equal(oneCopy(files, cloud, folders, []).length, both, 'no personal OneDrive on this PC: nothing to merge')
   assert.equal(oneCopy(files, cloud, folders, [{ root: drive, cid: 'ffff0000' }]).length, both, "another account's OneDrive: both stay")

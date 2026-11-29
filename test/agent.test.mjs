@@ -207,4 +207,10 @@ test('the agent skill never writes through a junction or link', async () => {
   await symlink(elsewhere, join(home, '.claude', 'skills', 'b-side'), 'junction')
   assert.deepEqual(await syncSkill(true, { home, port: 4711 }), [])
   assert.deepEqual(await readdir(elsewhere), [], 'nothing written where the junction points')
+  // A junction one level up, at skills, too.
+  const home2 = await mkdtemp(join(tmpdir(), 'bside-skill-'))
+  await mkdir(join(home2, '.agents'))
+  await symlink(elsewhere, join(home2, '.agents', 'skills'), 'junction')
+  assert.deepEqual(await syncSkill(true, { home: home2, port: 4711 }), [])
+  assert.deepEqual(await readdir(elsewhere), [])
 })

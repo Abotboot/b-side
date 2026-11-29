@@ -403,6 +403,16 @@ export function createHandlers({
     'aimp.open': async () => ({ started: launch() }),
 
     ...library.handlers,
-    ...(onedrive?.handlers ?? {})
+    ...(onedrive?.handlers ?? {}),
+    // Disconnect also forgets B-Side's cloud play queue (its ids and album names).
+    ...(onedrive?.handlers?.['onedrive.disconnect']
+      ? {
+          'onedrive.disconnect': async (input) => {
+            const out = await onedrive.handlers['onedrive.disconnect'](input)
+            await playback.forgetCloud?.().catch(() => {})
+            return out
+          }
+        }
+      : {})
   }
 }

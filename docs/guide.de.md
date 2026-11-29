@@ -349,7 +349,7 @@ Einstellungen. **Agent DJ** aus schließt ihn. Dieselben Werkzeuge gibt es über
 Aus einem Terminal, ohne Skill:
 
 ```powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
 ```
 
 Die Statusleiste zeigt, was läuft (Klick: Pause oder Wiedergabe), und die Befehlspalette hat

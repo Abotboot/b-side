@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.1
+
+### Fixed
+
+- **The DJ keeps accents and Japanese or Chinese names.** Its answers now say they are UTF-8, so
+  Windows PowerShell 5.1 no longer turned "ROSALÍA" into "ROSALÃA" (curl and Node were fine). It
+  also reads a request PowerShell 5.1 sends as ISO-8859-1, and the agent skill now asks for
+  `charset=utf-8`, which keeps Japanese and Chinese searches whole.
+
 ## 2.5.0
 
 ### Added

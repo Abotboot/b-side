@@ -232,7 +232,7 @@ AIMP の再生中、そのデバイスの通知音や通話は聞こえなくな
 スキルなしでターミナルから：
 
 ```powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
 ```
 
 ステータスバーに再生中の曲が表示され（押すと一時停止・再生）、コマンドパレットには **B-Side: Play or pause**、**Next track**、**Previous track** があります。

@@ -302,6 +302,17 @@ export async function answer(dj, msg, { version = '0', log = () => {} } = {}) {
   }
 }
 
+// A request body as text: UTF-8, or ISO-8859-1 when it is not valid UTF-8, which is what Windows
+// PowerShell 5.1 sends for a string body whose -ContentType names no charset.
+const utf8 = new TextDecoder('utf-8', { fatal: true })
+export function bodyText(buf) {
+  try {
+    return utf8.decode(buf)
+  } catch {
+    return buf.toString('latin1')
+  }
+}
+
 /**
  * The HTTP side: POST /mcp with one JSON-RPC message or a batch. `enabled()` says whether the
  * person allows agents (the `agentAccess` setting).
@@ -310,7 +321,9 @@ export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = 
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
   let lastListenError = null
   const send = (res, status, body, headers = {}) => {
-    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers })
+    // The charset matters: without it Windows PowerShell 5.1 reads the UTF-8 answer as ISO-8859-1
+    // ("ROSALÍA" became "ROSALÃA").
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers })
     res.end(body === undefined ? '' : JSON.stringify(body))
   }
   const server = createServer(async (req, res) => {
@@ -332,7 +345,7 @@ export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = 
       }
       let body
       try {
-        body = JSON.parse(Buffer.concat(chunks).toString('utf8') || (tool ? '{}' : ''))
+        body = JSON.parse(bodyText(Buffer.concat(chunks)) || (tool ? '{}' : ''))
       } catch {
         return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } })
       }

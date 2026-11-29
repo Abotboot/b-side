@@ -167,6 +167,46 @@ test('the plain /dj/<tool> route the skill teaches, with the same guard', async 
   }
 })
 
+test('accents, Japanese and Chinese survive the HTTP answer and the request (PowerShell 5.1, curl, Node)', async () => {
+  const names = ['ROSALÍA', '美波', '周杰倫', 'Björk']
+  const handlers = fakeHandlers().handlers
+  const seen = []
+  handlers['library.search'] = async ({ q }) => {
+    seen.push(q)
+    return { artists: names.map((name, i) => ({ id: `a${i}`, name, albums: 1 })), albums: [{ id: 'l9', title: 'カワキヲアメク', artist: '美波', year: 2019, tracks: 1 }], tracks: [{ id: 't9', title: '晴天', artist: '周杰倫', albumId: 'l9', durationMs: 1000 }] }
+  }
+  const probe = createMcpServer({ dj: createDj(handlers), port: 0 })
+  await new Promise((r) => probe.server.listen(0, '127.0.0.1', r))
+  const port = probe.server.address().port
+  await probe.close()
+  const srv = createMcpServer({ dj: createDj(handlers), port })
+  await srv.listen()
+  const at = (body, contentType = 'application/json') =>
+    new Promise((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: '/dj/search_library', method: 'POST', headers: { 'Content-Type': contentType } }, (res) => {
+        const chunks = []
+        res.on('data', (c) => chunks.push(c))
+        res.on('end', () => resolve({ type: res.headers['content-type'], body: JSON.parse(Buffer.concat(chunks).toString('utf8')) }))
+      })
+      req.on('error', reject)
+      req.end(body)
+    })
+  try {
+    const out = await at(Buffer.from(JSON.stringify({ query: 'rosalía 美波 周杰倫' }), 'utf8'), 'application/json; charset=utf-8')
+    // PowerShell 5.1 decodes an answer without a charset as ISO-8859-1: the header must name UTF-8.
+    assert.match(out.type, /^application\/json; charset=utf-8$/i)
+    assert.deepEqual(out.body.data.artists.map((a) => a.name), names)
+    assert.equal(out.body.data.albums[0].title, 'カワキヲアメク')
+    assert.equal(out.body.data.tracks[0].title, '晴天')
+    assert.equal(seen.at(-1), 'rosalía 美波 周杰倫')
+    // PowerShell 5.1 with -ContentType 'application/json' sends the body as ISO-8859-1.
+    await at(Buffer.from(JSON.stringify({ query: 'rosalía' }), 'latin1'))
+    assert.equal(seen.at(-1), 'rosalía')
+  } finally {
+    await srv.close()
+  }
+})
+
 test('the agent skill is written only where the agent lives, kept up to date, and removed only if ours', async () => {
   const { mkdtemp, mkdir, readFile, writeFile, readdir } = await import('node:fs/promises')
   const { join } = await import('node:path')

@@ -334,7 +334,7 @@ MCP (`contributes.mcpServers`) for when Orca turns on MCP servers for agents.
 From a terminal, without a skill:
 
 ```powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
 ```
 
 The status bar shows what plays (press it to pause or play), and the command palette has **B-Side:

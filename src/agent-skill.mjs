@@ -32,17 +32,19 @@ B-Side plays the person's own collection (their PC folders and OneDrive) in AIMP
 POST of JSON to \`${base}<tool>\` on this computer (127.0.0.1 only). The answer is JSON:
 \`text\` (say it to the person) and \`data\`. Errors come as \`{ "error": { "code", "message" } }\`.
 
-PowerShell:
+PowerShell (keep \`charset=utf-8\`: Windows PowerShell 5.1 otherwise mangles accents and
+Japanese or Chinese names):
 
 \`\`\`powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri '${base}now_playing' -Body '{}'
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri '${base}play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri '${base}now_playing' -Body '{}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri '${base}play' -Body '{"query":"Chrome Coastline"}'
 \`\`\`
 
-curl (Git Bash, macOS-style shells):
+curl (Git Bash, macOS-style shells); pipe the body in, since on Windows a \`-d\` argument loses Japanese
+or Chinese text:
 
 \`\`\`sh
-curl -s -X POST -H 'Content-Type: application/json' -d '{"query":"coast"}' ${base}search_library
+printf '%s' '{"query":"coast"}' | curl -s -X POST -H 'Content-Type: application/json; charset=utf-8' --data-binary @- ${base}search_library
 \`\`\`
 
 ## Tools
@@ -70,7 +72,9 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"query":"coast"}' ${bas
 const sha = (text) => createHash('sha256').update(text).digest('hex')
 // Every SKILL.md text a released B-Side wrote, by SHA-256: only those are B-Side's to replace or
 // remove. Add the hash of the old text whenever skillText() changes.
-export const PAST_SKILLS = new Set([])
+export const PAST_SKILLS = new Set([
+  'd4e9ac1f857043bc24824d50ede3710b6c00495291e2bbaa27c5481a30cf7289' // 2.5.0
+])
 const isOurs = (text, port) => text === skillText(port) || PAST_SKILLS.has(sha(text))
 
 // Whether `path` is a link (a symbolic link or, on Windows, a junction), which could send a write

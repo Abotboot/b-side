@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "b-side",
   "name": "B-Side",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Your own music collection in Orca, on your PC or in your OneDrive: browse, search and play it with synced lyrics and three skins, or let any agent be your DJ. Windows only; plays through AIMP (free).",
   "author": {
     "name": "B-Side contributors",

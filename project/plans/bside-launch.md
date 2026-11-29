@@ -1,6 +1,6 @@
 # B-Side launch (JP-BSIDE-LAUNCH)
 
-status: active
+status: completed
 commits: authorized
 
 Objective: B-Side ready for its public launch (Volo's first post on X): no known bugs, everything
@@ -86,18 +86,28 @@ Phase 1
 - [x] Review rounds 7-10 (same Codex reviewer, read only): 6 important findings fixed in 3d18466,
       36564d9, a3fc8ee; the reviewer's last answer on a3fc8ee: no blocking or important finding open.
       241 tests pass; live regression on AIMP (also starting from AIMP closed: 4.3 s, muted).
-- [ ] PR #34 (open, CI green at 8d6dc13): merge, tag v2.5.0, release with helper assets (pins match: CI step ok); catalog lists it.
-- [ ] Owner's plugin updated to 2.5.0 and opening; Agent skill on for him; DJ verified there.
-- [ ] AIMP left as found: it was closed at the start; backup of AIMP.ini and PLS in scratch/aimp-backup
-      (restore AIMP.ini with Playlist.Storage keeping only Default and the owner's own collection tab, volume 64,
-      unmuted; test tabs cloud3, mc, My Clouds (2), 5 x B-Side-Cloud dropped); dev plugin
-      local.b-side unloaded and its settings back; the dev-written skill files in ~/.claude/skills/b-side
-      and ~/.agents/skills/b-side removed before the owner's install writes its own; repo only `main`;
-      plan completed.
-- [ ] Report to the coordinator: owner's AIMP was unmuted for under a second once (volume set at 64
-      unmutes AIMP) while taking Volo shots.
+- [x] PR #34 merged as abf90b0 (CI green); annotated tag `v2.5.0`, tag CI run 46210939058 green
+      (pins ok); release https://github.com/icaceresc/b-side/releases/tag/v2.5.0 with
+      `bside-helper-x64.exe`, `bside-helper-arm64.exe`, `SHA256SUMS` from that run (`sha256sum -c` OK,
+      `native/pins.mjs` ok). Catalog: `status.json` `icaceresc/b-side` `listed`, ref `v2.5.0`;
+      `orca-catalog.json` release 2.5.0, commit abf90b0, contentHash ee3c0399... (equal to the
+      owner's install).
+- [x] Owner's plugin: `orca plugin update icaceresc.b-side` 2.4.0 -> 2.5.0 (approved), running; native
+      helper 2.5.0 downloaded and pinned (log); library 642 tracks; DJ answers at 127.0.0.1:47729 on his
+      library. Agent skill on at his request (#61): the plugin wrote ~/.claude/skills/b-side and
+      ~/.agents/skills/b-side; a new Claude (haiku) and a new Codex session both list the skill.
+- [x] AIMP: unmuted, volume 64 (its value at the start), verified through the DJ; the owner now plays
+      his music in it. Dev plugin `local.b-side` unloaded and its settings and storage put back; the
+      dev-written skill files removed before the owner's install wrote its own; the shared helper
+      backoff left by the dev copy (a 404 before the release existed) cleared (kept in scratch).
+- [x] Reported to the coordinator: the owner's AIMP was unmuted for under a second once (setting the
+      volume through the Remote API unmutes AIMP) while taking the Volo shots.
+
+Pending outside this mission's DONE: the owner's AIMP still has the old test playlist tabs
+(cloud3, mc, My Clouds (2), five B-Side-Cloud-{time}); closing them needs AIMP's window or AIMP
+closed, and the owner is listening, so they wait for him (or a later pass with his OK). Phase 2
+(Dropbox and Google Drive) continues in project/plans/bside-clouds.md.
 
 Phase 2 (after the announcement)
 
-- [ ] Google verification research and the `drive.file` + Picker check (evidence), report to the coordinator.
-- [ ] Cloud provider adapter in `src/cloud/` (only if cheap), Dropbox, Google Drive.
+- [x] Moved to its own plan: project/plans/bside-clouds.md.

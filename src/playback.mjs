@@ -528,10 +528,14 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   // A long local list goes to AIMP in two steps: AIMP reads every added file before it lists it
   // (seconds for hundreds of files it has not seen), and a Next pressed meanwhile finds the end of a
   // one-track playlist and stops (seen live: 641 tracks, Next 3 s later). The first few are in at once.
-  async function appendLong(tracks) {
+  // The rest goes only while AIMP still plays one of `ours` (this list): AIMP appends to the playlist
+  // that plays, and the listener may have switched to another one meanwhile.
+  async function appendLong(tracks, ours) {
     if (tracks.length <= FIRST_APPEND * 2) return append(tracks)
     await append(tracks.slice(0, FIRST_APPEND))
     await sleep(APPEND_MS) // in order: the first step before the rest
+    const now = await playing()
+    if (!now || !ours.some((t) => samePath(t.path, now.file))) return tracks.slice(0, FIRST_APPEND)
     return append(tracks.slice(FIRST_APPEND))
   }
 
@@ -595,7 +599,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       // playlist that was playing before.
       const since = now()
       await started(first, before)
-      if (tracks.length > 1) await appendLong(tracks.slice(1))
+      if (tracks.length > 1) await appendLong(tracks.slice(1), tracks)
       queue = tracks
       let offset = now() - since
       if (start > 0) {
@@ -608,7 +612,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
           const now0 = await state()
           await call('openFile', { path: from }, { timeout: OPEN_TIMEOUT_MS })
           await started(from, now0)
-          if (start + 1 < tracks.length) await appendLong(tracks.slice(start + 1))
+          if (start + 1 < tracks.length) await appendLong(tracks.slice(start + 1), tracks)
           queue = tracks.slice(start)
           offset = 0
         }

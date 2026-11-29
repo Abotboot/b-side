@@ -329,6 +329,23 @@ test('a long list goes to AIMP in two steps, in order: a few tracks at once, the
   assert.deepEqual(two.aimp.cmds(), ['openFile', 'insertFile'], 'up to 40 more tracks go in one step')
 })
 
+test('the rest of a long list is not added once the listener left it for another playlist', async () => {
+  const B = String.fromCharCode(92)
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: 'L' + i, path: ['C:', 'Lib', `L${i}.flac`].join(B), cloudOnly: false }))
+  const fs = fakeFs()
+  const aimp = fakeAimp(fs)
+  let inserts = 0
+  const call = async (cmd, args) => {
+    const out = await aimp.call(cmd, args)
+    if (cmd === 'insertFile' && ++inserts === 1) aimp.s.file = ELSEWHERE // switched playlists meanwhile
+    return out
+  }
+  const playback = createPlayback({ call, resolveTracks: async (ids) => many.filter((t) => ids.includes(t.id)), albumTracks: async () => [], dir: DIR, fs, sleep: async () => {}, random: () => 'r' })
+  await playback.playTracks({ trackIds: many.map((t) => t.id) })
+  assert.deepEqual(aimp.cmds(), ['openFile', 'insertFile'])
+  assert.equal(aimp.s.list.length, 21, 'the first track and the first 20 only')
+})
+
 test('requests run one at a time', async () => {
   const { aimp, playback } = setup({ lag: 3 })
   await Promise.all([playback.playTracks({ trackIds: ['t1', 't2'] }), playback.playTracks({ trackIds: ['r1', 'r2'] })])

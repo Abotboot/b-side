@@ -99,13 +99,13 @@ function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
   if (!orca.host?.call) return
   let shown = ''
   const paint = async () => {
-    let item = { text: 'B-Side', tooltip: 'B-Side: open the panel to choose music' }
+    let item = { text: 'B-Side', tone: 'neutral', tooltip: 'B-Side: open the panel to choose music' }
     try {
       const s = await handlers['player.state']()
       const t = s?.running ? s.track : null
       if (t) {
         const line = [t.title, t.artist].filter(Boolean).join(' — ')
-        item = { text: (s.state === 'playing' ? '♪ ' : '❚❚ ') + (line.length > 40 ? line.slice(0, 39) + '…' : line), tooltip: `${s.state === 'playing' ? 'Playing' : 'Paused'}: ${line}${t.album ? ` (${t.album})` : ''}. Press to play or pause.` }
+        item = { text: line.length > 42 ? line.slice(0, 41) + '…' : line, tone: s.state === 'playing' ? 'accent' : 'neutral', tooltip: `${s.state === 'playing' ? 'Playing' : 'Paused'}: ${line}${t.album ? ` (${t.album})` : ''}. Press to play or pause.` }
       }
     } catch {
       /* AIMP or the helper is starting: keep the plain item */

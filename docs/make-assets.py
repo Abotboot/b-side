@@ -731,7 +731,7 @@ PAGES = {
         '<div class="wrap"><div class="text">'
         '<div class="logo"><span class="vinyl" style="width:46px;height:46px"></span><div class="word">B<b>-SIDE</b></div></div>'
         '<h1>Your music library,<br><em>in Orca&#39;s sidebar.</em></h1>'
-        '<p class="lead">Browse, search and play the music on your PC, with synced lyrics and three skins. AIMP plays it.</p></div>'
+        '<p class="lead">Browse, search and play the music on your PC or in your OneDrive, with synced lyrics and three skins. AIMP plays it.</p></div>'
         + fan() + '</div>',
         'body { --gx: 76%; --gy: 50%; --glow: rgba(255, 112, 70, 0.22); --glow2: rgba(61, 226, 240, 0.10); --hx: 40%; }'
         ' .wrap { display: flex; align-items: center; justify-content: space-between; height: 100%; padding: 0 48px 0 64px; gap: 40px; }'
@@ -771,17 +771,25 @@ def row(frames, h=700, scale=0.78, gap=34):
 
 PAGES['shot-palette'] = (1280, 800, 2, page(
     '<div class="head">' + brand(22) + '<h1>CD takes its colours from every cover.</h1>'
-    '<p class="lead">On a neutral black, the playing cover tints everything, from the tab bar to the mini-player.</p></div>'
+    '<p class="lead">On a deep black, the playing cover sets the accent and a hint of colour, from the tab bar to the mini-player.</p></div>'
     + row([(dict(art='sunset', w=380, extra='&skin=cd&view=cover'), 'Chrome Coastline', 'Sunset orange'),
            (dict(art='tide', w=380, extra='&skin=cd&view=cover'), 'Blue Hour Semaphore', 'Low-tide teal'),
            (dict(art='violet', w=380, extra='&skin=cd&view=cover'), 'Night Bloom Almanac', 'Violet dusk')], scale=0.8, gap=30),
     'body { --gx: 50%; --gy: 64%; --glow: rgba(255, 140, 90, 0.16); } .row { margin-top: 22px; }'))
 
+PAGES['shot-onedrive'] = (1280, 800, 2, page(
+    '<div class="head">' + brand(22) + '<h1>Your OneDrive, without downloading it.</h1>'
+    '<p class="lead">Approve a code on Microsoft&#39;s page from any device: your albums join the library, read only, and stream in AIMP.</p></div>'
+    + row([(dict(art='sunset', w=380, extra='&skin=cd&tab=library&od=pending'), 'Connect', 'A code you approve at microsoft.com/link'),
+           (dict(art='tide', w=380, extra='&skin=cd&tab=library&od=in'), 'Choose folders', 'Kept up to date with OneDrive'),
+           (dict(art='violet', w=380, extra='&skin=cd&tab=library&section=albums&cloud=1'), 'Play', 'Streamed: nothing written to disk')], scale=0.8, gap=30),
+    'body { --gx: 50%; --gy: 64%; --glow: rgba(90, 160, 255, 0.14); } .row { margin-top: 22px; }'))
+
 # Rendered at 2x and reduced to 1600x1000 (16:10, Orca's recommended size): sharp on a retina screen at the width
 # GitHub and Orca's plugin page show them, at a fraction of the weight of 2560x1600.
 # The README shows three of the screenshots under its own headings, so it gets them without their
 # headline (docs/readme-*.webp): the same picture from the panels down, never a heading twice.
-README_CROP = {'shot-library': 'readme-library', 'shot-skins': 'readme-skins'}
+README_CROP = {'shot-library': 'readme-library', 'shot-skins': 'readme-skins', 'shot-onedrive': 'readme-onedrive'}
 README_RADIUS = 28  # px: a card on GitHub's light and dark pages alike
 README_TOP = 168  # px of the 1600x1000 picture: the brand, headline and lead above the panels
 OUT_SIZE = {**{name: (1600, 1000) for name in PAGES if name.startswith('shot-') or name == 'cover'}, 'icon': (256, 256)}

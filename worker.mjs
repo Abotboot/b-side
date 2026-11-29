@@ -1,18 +1,24 @@
 // B-Side worker: answers the sidebar panel with AIMP's state and passes the panel's controls to
 // AIMP through the local helper: the native one (downloaded from this version's release and
 // checked against its pinned SHA-256, see src/native-helper.mjs), or native/aimp-helper.ps1 while
-// there is none or when it cannot start. No network port is opened. With "Connect OneDrive" the
-// worker also talks to Microsoft (sign-in and Graph, read only; see src/cloud/).
+// there is none or when it cannot start. With "Connect OneDrive" the worker also talks to Microsoft
+// (sign-in and Graph, read only; see src/cloud/). For agents, it serves B-Side's DJ (src/agent.mjs)
+// on 127.0.0.1 only, unless the `agentAccess` setting is off. The status bar item shows what plays;
+// it also keeps the worker running, so agents always reach the DJ and a OneDrive queue gets its
+// next links with the panel closed.
+import { createDj, createMcpServer } from './src/agent.mjs'
 import { createAimp } from './src/aimp.mjs'
 import { createOneDrive } from './src/cloud/onedrive.mjs'
 import { redact } from './src/cloud/redact.mjs'
-import { connectNativeHelper } from './src/native-helper.mjs'
+import { connectNativeHelper, pluginVersion } from './src/native-helper.mjs'
 import { cleanCloudLists } from './src/playback.mjs'
 import { createHandlers } from './src/player.mjs'
 import { trustSystemCertificates } from './src/system-ca.mjs'
 
 let aimp = null
 let native = null
+let mcp = null
+let statusTimer = null
 
 // Orca's `secrets.protection`: 'os-keyring', 'unavailable', or null when this Orca cannot say.
 const secretsProtection = (orca) => async () => {
@@ -48,9 +54,59 @@ export default function activate(orca, deps = {}) {
       }
     })
   }
+  if (deps.agent !== false) startAgent(orca, handlers, log, deps.agent ?? {})
+}
+
+// The DJ for agents, the palette commands and the status bar item (see the header).
+function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
+  const enabled = async () => {
+    try {
+      return (await orca.settings?.get?.('agentAccess')) !== false
+    } catch {
+      return true
+    }
+  }
+  const dj = createDj(handlers)
+  mcp = createMcpServer({ dj, version: pluginVersion(), enabled, log, ...(port ? { port } : {}) })
+  void enabled().then((on) => (on ? mcp.listen() : null))
+
+  const run = (command) => async () => {
+    try {
+      await handlers['player.command']({ command })
+    } catch (error) {
+      return error.code === 'aimp_closed' ? 'AIMP is not running' : error.message
+    }
+    return null
+  }
+  for (const [id, command] of [['playPause', 'playPause'], ['next', 'next'], ['previous', 'previous']]) orca.commands?.register?.(id, run(command))
+
+  if (!orca.host?.call) return
+  let shown = ''
+  const paint = async () => {
+    let item = { text: 'B-Side', tooltip: 'B-Side: open the panel to choose music' }
+    try {
+      const s = await handlers['player.state']()
+      const t = s?.running ? s.track : null
+      if (t) {
+        const line = [t.title, t.artist].filter(Boolean).join(' — ')
+        item = { text: (s.state === 'playing' ? '♪ ' : '❚❚ ') + (line.length > 40 ? line.slice(0, 39) + '…' : line), tooltip: `${s.state === 'playing' ? 'Playing' : 'Paused'}: ${line}${t.album ? ` (${t.album})` : ''}. Press to play or pause.` }
+      }
+    } catch {
+      /* AIMP or the helper is starting: keep the plain item */
+    }
+    const key = JSON.stringify(item)
+    if (key === shown) return
+    shown = key
+    await orca.host.call('statusBar.update', { id: 'now', ...item }).catch(() => {})
+  }
+  void paint()
+  statusTimer = setInterval(() => void paint(), statusMs)
+  statusTimer.unref?.()
 }
 
 export function deactivate() {
+  clearInterval(statusTimer)
+  void mcp?.close()
   native?.dispose()
   aimp?.close()
 }

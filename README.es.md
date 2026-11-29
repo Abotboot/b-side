@@ -5,7 +5,7 @@
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
 <p align="center"><b>Escucha y maneja tu propia colección de música desde Orca mientras construyes con agentes.</b><br>
-En tu PC con Windows o en tu OneDrive, con letras sincronizadas, tres aspectos y un DJ que maneja cualquier agente.<br>Suena en AIMP, un reproductor gratuito.</p>
+En tu PC con Windows o en tu OneDrive, con letras sincronizadas, tres aspectos y un DJ que cualquier agente puede manejar.<br>Suena en AIMP, un reproductor gratuito.</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="Una ventana de editor con B-Side en su barra lateral reproduciendo una canción de demostración con letra sincronizada: el aspecto CD toma los colores de dos portadas, luego Vinilo y Casete, cada uno con su logo girando">

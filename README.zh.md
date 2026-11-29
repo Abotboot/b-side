@@ -5,7 +5,7 @@
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
 <p align="center"><b>一边和智能体一起开发，一边在 Orca 里收听和管理你自己的音乐收藏。</b><br>
-无论在 Windows 电脑还是 OneDrive 中，都带同步歌词、三种皮肤，以及任何智能体都能操控的 DJ。<br>播放由免费播放器 AIMP 完成。</p>
+音乐在 Windows 电脑上或 OneDrive 里都行，带同步歌词、三种皮肤，以及任何智能体都能操控的 DJ。<br>播放由免费播放器 AIMP 完成。</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="一个编辑器窗口，侧边栏里是 B-Side，正在播放带同步歌词的演示曲目：CD 皮肤先后换上两张封面的颜色，接着是黑胶和磁带，每套皮肤的标志都在转动">

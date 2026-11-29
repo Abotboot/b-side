@@ -337,6 +337,11 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
     return w.k === k ? { raw: w.raw, positionMs: w.raw.positionMs ?? 0, paused: w.raw.state === 'paused' } : null
   }
 
+  // A link AIMP names no file for and has read nothing of yet (no number, album or length): with
+  // nothing to compare, one of B-Side's own, just started. With tags that match none of B-Side's
+  // links, it is someone else's.
+  const untagged = (t) => !t.fileName && !Number(t.trackNumber) && !t.album && !Number(t.durationMs)
+
   const onOurQueue = async () => (await whereAimp()).k >= 0
 
   async function whereAimp() {
@@ -400,10 +405,8 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         const r = await call('state').catch(() => null)
         const t = r?.running && r.track?.active ? r.track : null
         if (!t) return false
-        if (isStub(t.fileName) || addedIndex(t) >= 0) return true
-        // No name and nothing to compare yet (no number, album or length): one of B-Side's links
-        // whose tags AIMP has not read. With tags that match none of them, it is not B-Side's.
-        return !t.fileName && !Number(t.trackNumber) && !t.album && !Number(t.durationMs)
+        // One of B-Side's, or one of its links whose tags AIMP has not read yet (see untagged).
+        return isStub(t.fileName) || addedIndex(t) >= 0 || untagged(t)
       }
       // From the silence, the chosen entry is k + 1 steps away.
       for (let step = 0; step <= k; step++) {
@@ -442,7 +445,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         // On it, or tied with the best match on the evidence, or a match whose length is unknown
         // (nothing to say it is not: the steps are trusted), or a link AIMP has not read yet.
         const at = maybe.some((m) => m.k === k && (m.off === maybe[0].off || m.off === Infinity)) ? k : (maybe[0]?.k ?? -1)
-        if (at === k || (at < 0 && !track.fileName && !track.trackNumber)) {
+        if (at === k || (at < 0 && untagged(track))) {
           // On it, or a link AIMP has not read the tags of yet: trust the steps.
           if (at === k) cq.last = k
           return

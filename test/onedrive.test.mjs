@@ -854,6 +854,17 @@ test('B-Side’s own link without tags yet counts as its own; a switch after the
   const p3 = createPlayback({ call: call3, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
   await assert.rejects(p3.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
   assert.equal(n3, 2, 'no third Next into the stream')
+  // A stream with no name and no number but an album and length that match nothing, right after the
+  // last Next: not counted as arriving.
+  const other4 = fakeAimp({ numberOf: (u) => (radio(u) ? 0 : numberIn(u)), albumOf: (u) => (radio(u) ? 'Elsewhere' : ''), msOf: (u) => (radio(u) ? 99000 : 0) })
+  let n4 = 0
+  const call4 = async (cmd, args) => {
+    const out = await other4.call(cmd, args)
+    if (cmd === 'next' && ++n4 === 3) Object.assign(other4.s, { list: ['https://radio.example/live.flac'], idx: 0, state: 'playing' })
+    return out
+  }
+  const p4 = createPlayback({ call: call4, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(p4.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
 })
 
 test('a refused "add to the end" leaves nothing behind for a later look', async () => {

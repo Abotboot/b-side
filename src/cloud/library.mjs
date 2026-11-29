@@ -457,6 +457,14 @@ export function createCloudLibrary({ graph, storage = null, dir = cloudDir(), no
     sync,
     /** Records for the library model (see the header). */
     records: () => records,
+    /**
+     * Each chosen folder's place in the OneDrive: its virtual root and its folder names from the
+     * drive's root (["Música", "Hi-Fi Collection"]), to find the PC's synced copy of it.
+     */
+    folderPaths: () =>
+      config.folders
+        .map((f) => ({ id: f.id, root: `${VIRTUAL_ROOT}${f.id}\\`, names: (index.folders[f.id]?.chain ?? []).map((c) => c?.name) }))
+        .filter((f) => f.names.length && f.names.every((n) => typeof n === 'string' && n && !/[\\/]/.test(n))),
     /** Where the library keeps the thumbnails of OneDrive pictures (removed by clear()). */
     thumbDir: join(dir, 'thumbs'),
     isCloudPath: isVirtualPath,

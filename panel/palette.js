@@ -397,8 +397,10 @@
       // dusty rose); near-neutral colour stays neutral and a little darker, close to black.
       const neutral = s.C < 0.03 || quiet
       if (dark) {
-        const L = Math.max(neutral ? 0.12 : 0.16, Math.min(neutral ? 0.2 : 0.34, 0.2 + 0.12 * s.L) - shift - (role === 'deep' ? 0.06 : 0))
-        const C = neutral ? Math.min(s.C, quiet ? 0.018 : 0.03) : Math.min(Math.max(s.C * 1.1, role === 'deep' ? 0.04 : 0.07), role === 'deep' ? 0.06 : 0.12)
+        // Deep black first (the owner's "normal mode, all dark black"): the cover is a hint of
+        // colour in the black, and the accent carries it.
+        const L = Math.max(neutral ? 0.1 : 0.12, Math.min(neutral ? 0.15 : 0.21, 0.15 + 0.06 * s.L) - shift - (role === 'deep' ? 0.04 : 0))
+        const C = neutral ? Math.min(s.C, quiet ? 0.012 : 0.02) : Math.min(Math.max(s.C * 0.6, role === 'deep' ? 0.02 : 0.035), role === 'deep' ? 0.035 : 0.06)
         return oklch(L, C, s.h)
       }
       const L = Math.min(0.985, Math.max(0.86, 0.9 + 0.05 * s.L) + shift + (role === 'deep' ? 0.04 : 0))

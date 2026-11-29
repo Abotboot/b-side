@@ -558,8 +558,19 @@ MOCK = """<style id="still">*, *::before, *::after { transition: none !important
     'library.image': ({ id, size }) => ({ id, dataUrl: (data.images[id] || {})[size || 'thumb'] || null }),
     'player.playAlbum': () => ({ ok: true }),
     'player.playTracks': () => ({ ok: true }),
-    'player.enqueue': () => ({ ok: true })
+    'player.enqueue': () => ({ ok: true }),
+    // Connect OneDrive (od=out, pending, in, browse): an invented code and invented folders.
+    'onedrive.status': () => OD,
+    'onedrive.connect': () => OD,
+    'onedrive.browse': () => ({ folder: { id: null, name: null, parentId: null, chosen: false }, folders: [['Documents', 4], ['Lossless Library', 0], ['Music', 3], ['Pictures', 2], ['Vinyl Transfers', 0]].map(([name, children], i) => ({ id: 'F!' + i, name, children, chosen: name === 'Lossless Library' })) }),
+    'onedrive.setFolders': () => OD
   }
+  const OD = {
+    out: { state: 'signed-out' },
+    pending: { state: 'pending', code: { userCode: 'K7QM-2XPA', verifyUri: 'https://www.microsoft.com/link', expiresAt: Date.now() + 14.6 * 60000 } },
+    in: { state: 'signed-in', folders: [{ id: 'F!1', name: 'Lossless Library', tracks: 412 }], syncing: false, syncedAt: 1, error: null },
+    browse: { state: 'signed-in', folders: [], syncing: false, syncedAt: null, error: null }
+  }[q.get('od') || 'out']
   window.orca = {
     locale: q.get('lang') || 'en',
     storage: { get: async (key) => (key === 'skin' ? q.get('skin') : null), set: async () => {} },
@@ -592,6 +603,7 @@ MOCK = """<style id="still">*, *::before, *::after { transition: none !important
     if (q.get('genre')) A.openGenre(q.get('genre'))
     if (q.get('q')) A.search(q.get('q'))
     if (q.get('folders')) A.openFolders()
+    if (q.get('od')) A.openOneDrive()
     // The folder picker: tick cards (pick=0,2), paste a path, press "Use these folders".
     if (q.get('pick') || q.get('paste') || q.get('use'))
       setTimeout(() => {
@@ -719,7 +731,7 @@ PAGES = {
         '<div class="wrap"><div class="text">'
         '<div class="logo"><span class="vinyl" style="width:46px;height:46px"></span><div class="word">B<b>-SIDE</b></div></div>'
         '<h1>Your music library,<br><em>in Orca&#39;s sidebar.</em></h1>'
-        '<p class="lead">Browse, search and play the music on your PC, with synced lyrics and three skins. AIMP plays it.</p></div>'
+        '<p class="lead">Browse, search and play the music on your PC or in your OneDrive, with synced lyrics and three skins. AIMP plays it.</p></div>'
         + fan() + '</div>',
         'body { --gx: 76%; --gy: 50%; --glow: rgba(255, 112, 70, 0.22); --glow2: rgba(61, 226, 240, 0.10); --hx: 40%; }'
         ' .wrap { display: flex; align-items: center; justify-content: space-between; height: 100%; padding: 0 48px 0 64px; gap: 40px; }'
@@ -759,17 +771,25 @@ def row(frames, h=700, scale=0.78, gap=34):
 
 PAGES['shot-palette'] = (1280, 800, 2, page(
     '<div class="head">' + brand(22) + '<h1>CD takes its colours from every cover.</h1>'
-    '<p class="lead">On a neutral black, the playing cover tints everything, from the tab bar to the mini-player.</p></div>'
+    '<p class="lead">On a deep black, the playing cover sets the accent and a hint of colour, from the tab bar to the mini-player.</p></div>'
     + row([(dict(art='sunset', w=380, extra='&skin=cd&view=cover'), 'Chrome Coastline', 'Sunset orange'),
            (dict(art='tide', w=380, extra='&skin=cd&view=cover'), 'Blue Hour Semaphore', 'Low-tide teal'),
            (dict(art='violet', w=380, extra='&skin=cd&view=cover'), 'Night Bloom Almanac', 'Violet dusk')], scale=0.8, gap=30),
     'body { --gx: 50%; --gy: 64%; --glow: rgba(255, 140, 90, 0.16); } .row { margin-top: 22px; }'))
 
+PAGES['shot-onedrive'] = (1280, 800, 2, page(
+    '<div class="head">' + brand(22) + '<h1>Your OneDrive, without downloading it.</h1>'
+    '<p class="lead">Approve a code on Microsoft&#39;s page from any device: your albums join the library, read only, and stream in AIMP.</p></div>'
+    + row([(dict(art='sunset', w=380, extra='&skin=cd&tab=library&od=pending'), 'Connect', 'A code you approve at microsoft.com/link'),
+           (dict(art='tide', w=380, extra='&skin=cd&tab=library&od=in'), 'Choose folders', 'Kept up to date with OneDrive'),
+           (dict(art='violet', w=380, extra='&skin=cd&tab=library&section=albums&cloud=1'), 'Play', 'Streamed: nothing written to disk')], scale=0.8, gap=30),
+    'body { --gx: 50%; --gy: 64%; --glow: rgba(90, 160, 255, 0.14); } .row { margin-top: 22px; }'))
+
 # Rendered at 2x and reduced to 1600x1000 (16:10, Orca's recommended size): sharp on a retina screen at the width
 # GitHub and Orca's plugin page show them, at a fraction of the weight of 2560x1600.
 # The README shows three of the screenshots under its own headings, so it gets them without their
 # headline (docs/readme-*.webp): the same picture from the panels down, never a heading twice.
-README_CROP = {'shot-library': 'readme-library', 'shot-skins': 'readme-skins'}
+README_CROP = {'shot-library': 'readme-library', 'shot-skins': 'readme-skins', 'shot-onedrive': 'readme-onedrive'}
 README_RADIUS = 28  # px: a card on GitHub's light and dark pages alike
 README_TOP = 168  # px of the 1600x1000 picture: the brand, headline and lead above the panels
 OUT_SIZE = {**{name: (1600, 1000) for name in PAGES if name.startswith('shot-') or name == 'cover'}, 'icon': (256, 256)}
@@ -906,6 +926,12 @@ N400B = [
     ('Scanning', '&tab=library&lib=scanning'),
     ('Track menu', '&tab=library&album=al06&art=violet&menu=2'),
 ]
+NOD = [
+    ('OneDrive: connect', '&tab=library&od=out'),
+    ('OneDrive: the code', '&tab=library&od=pending'),
+    ('OneDrive: connected', '&tab=library&od=in'),
+    ('OneDrive: choose folders', '&tab=library&od=browse'),
+]
 N400C = [
     ('Nothing found', '&tab=library&lib=empty'),
     ('Folder missing', '&tab=library&lib=missing'),
@@ -957,7 +983,8 @@ def review(chrome, work, out, only=None):
         jobs += [(f'{theme}-240a', N240, 240, 603, 2, theme), (f'{theme}-240b', N240B, 240, 603, 2, theme),
                  (f'{theme}-400a', N400, 400, 800, 1, theme), (f'{theme}-400b', N400B, 400, 800, 1, theme),
                  (f'{theme}-400c', N400C, 400, 800, 1, theme), (f'{theme}-240p', N240P, 240, 603, 2, theme),
-                 (f'{theme}-400p', N400P, 400, 800, 1, theme)]
+                 (f'{theme}-400p', N400P, 400, 800, 1, theme), (f'{theme}-240od', NOD, 240, 603, 2, theme),
+                 (f'{theme}-400od', NOD, 400, 800, 1, theme)]
         jobs += [(f'{theme}-{name}', [(label, extra)], 1100, 800, 1, theme) for name, label, extra in WIDE]
     for name, frames, w, h, dpr, theme in jobs:
         if only and name not in only:

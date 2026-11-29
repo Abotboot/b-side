@@ -3,8 +3,8 @@
   "manifestVersion": 2,
   "id": "b-side",
   "name": "B-Side",
-  "version": "2.4.2",
-  "description": "Your music library in Orca's sidebar: browse, search and play the music on your PC or in your OneDrive, with synced lyrics and three skins. Windows only; plays through AIMP (free).",
+  "version": "2.5.0",
+  "description": "Your own music collection in Orca, on your PC or in your OneDrive: browse, search and play it with synced lyrics and three skins, or let any agent be your DJ. Windows only; plays through AIMP (free).",
   "author": {
     "name": "B-Side contributors",
     "url": "https://github.com/icaceresc"
@@ -24,13 +24,18 @@
       "caption": "Your whole collection beside what is playing"
     },
     {
+      "path": "docs/shot-onedrive.webp",
+      "alt": "Three panels: a sign-in code to approve at microsoft.com/link, a connected OneDrive folder with 412 demo tracks, and the library playing a demo track",
+      "caption": "Your OneDrive, streamed, without downloading it"
+    },
+    {
       "path": "docs/shot-search.webp",
       "alt": "Search for \"rio\" finding the artist Ríos de Ámbar y Sal, the album Río Lento de Sal and its tracks, beside that album's page",
       "caption": "Instant search that ignores accents"
     },
     {
       "path": "docs/shot-skins.webp",
-      "alt": "The same panel in three skins: CD in the colours of its cover, Vinyl with serif lyrics and old gold, Cassette in pixel type and cyan",
+      "alt": "The same panel in three skins: CD on a deep black in the colours of its cover, Vinyl with serif lyrics and quiet gold, Cassette in pixel type and cyan",
       "caption": "Three skins: press the logo to pick one"
     },
     {
@@ -40,7 +45,7 @@
     }
   ],
   "engines": {
-    "orca": ">=1.4.248"
+    "orca": ">=1.4.276"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -74,6 +79,20 @@
         "description": "Download B-Side's native AIMP helper (about 0.5 MB) from this version's GitHub release on first use, check its SHA-256 and use it: less memory and faster answers. Turn off to always use the PowerShell helper (for example on a work PC that blocks downloaded programs).",
         "type": "boolean",
         "default": true
+      },
+      {
+        "key": "agentAccess",
+        "title": "Agent DJ",
+        "description": "Let agents control the music: B-Side's DJ answers on 127.0.0.1 only (what is playing, play, pause, skip, volume, search, play and queue) and never changes music files or accounts. Turn off to close it.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "agentSkill",
+        "title": "Agent skill",
+        "description": "Teach Claude Code, Codex and other agents to use B-Side's DJ: writes a b-side skill in ~/.claude/skills and ~/.agents/skills (only where those folders exist). Turning this off removes it.",
+        "type": "boolean",
+        "default": false
       }
     ],
     "panels": [
@@ -82,6 +101,35 @@
         "title": "B-Side",
         "icon": "play",
         "entry": "panel/index.html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "playPause",
+        "title": "B-Side: Play or pause"
+      },
+      {
+        "id": "next",
+        "title": "B-Side: Next track"
+      },
+      {
+        "id": "previous",
+        "title": "B-Side: Previous track"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "now",
+        "text": "B-Side",
+        "icon": "play",
+        "tooltip": "B-Side",
+        "command": "playPause"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "b-side",
+        "url": "http://127.0.0.1:47729/mcp"
       }
     ]
   }

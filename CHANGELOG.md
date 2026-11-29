@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.5.0
+
+### Added
+
+- **A DJ any agent can drive.** Turn on **Agent skill** in B-Side's settings and ask Claude Code,
+  Codex or another agent to put on an album, make a playlist, queue an album, skip, pause, set the
+  volume or say what is playing. The agent talks to B-Side on this PC only (`127.0.0.1:47729`):
+  `now_playing`, `control`, `set_volume`, `search_library`, `play`, `enqueue`. Read only on the
+  music, nothing about accounts or settings; web pages and other hosts are refused; **Agent DJ**
+  off closes it. The same tools are declared as an MCP server for when Orca offers MCP servers to
+  agents (its switch is still off in 1.4.280). Tested live with a Codex agent.
+- **What plays, in the status bar** (press it to play or pause), and palette commands **B-Side:
+  Play or pause**, **Next track** and **Previous track**. The worker now runs while the plugin is
+  on, so agents always reach it.
+- A contributing guide and issue templates.
+
+### Fixed
+
+- **OneDrive: one AIMP playlist, Previous, long lists.** Playing from OneDrive opened a new AIMP
+  playlist tab every time; it now uses the same playlist as local music (B-Side starts it with a few
+  seconds of its own silence, `B-Side.wav`). The tracks before the one you chose are in it, so
+  Previous goes back to them. Lists longer than an hour no longer stop: links go to AIMP about 40
+  minutes of music at a time and are renewed while it plays or pauses.
+- **A collection connected through OneDrive and also in a library folder shows once**: each album
+  from the PC when all its tracks are there, otherwise from OneDrive.
+- **The panel is light at rest**: the progress bar no longer redraws every frame (measured in Orca:
+  9.4 % to 0.4 % of a core with AIMP stopped, 14.7 % to 1.4 % playing).
+- **CD is deep black**, with the cover as a hint of colour and in the accent.
+- **A 240 px sidebar**: the five playback controls fit, symmetric (the repeat button was cut and
+  the panel scrolled sideways).
+- **Connect OneDrive** shows the sign-in code large, in every skin, with buttons that wrap.
+
+### Changed
+
+- Needs Orca 1.4.276 or later. The README has flags in its language bar and a OneDrive picture.
+
 ## 2.4.2
 
 ### Fixed

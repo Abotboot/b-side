@@ -218,6 +218,12 @@ html.light .cover { box-shadow: 0 22px 50px rgba(30, 20, 40, 0.28), 0 0 0 1px rg
 .ib.big svg { width: 28px; height: 28px; }
 .ib.big:hover:not(:disabled) { background: var(--fg); transform: scale(1.04); }
 .ib.round { background: var(--hover); }
+/* A 240 px sidebar: five controls fit with the same gaps on both sides. */
+@container np (max-width: 268px) {
+  .transport .ib:not(.big) { width: 34px; height: 34px; }
+  .transport .ib.big, [data-skin='cassette'] .transport .ib.big { width: 50px; height: 50px; }
+  .transport .ib.big svg { width: 22px; height: 22px; }
+}
 
 .vol { display: flex; align-items: center; gap: 10px; width: min(100%, 280px); margin-top: 14px; color: var(--muted); flex: none; }
 .vol svg { width: 16px; height: 16px; }
@@ -519,6 +525,14 @@ html.light .hero-art { box-shadow: 0 22px 50px rgba(30, 20, 40, 0.26), 0 0 0 1px
 .pk-use:disabled { opacity: 0.45; }
 .pk-also { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
 .pk-also svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+/* Connect OneDrive: buttons centred like the picker's, the sign-in code large and easy to copy by eye. */
+.od > .btn { justify-content: center; white-space: normal; text-align: center; max-width: 100%; }
+.od > .btn span { overflow-wrap: anywhere; }
+.od > .btn:disabled { opacity: 0.45; }
+.od-code { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 14px 12px; border-radius: 14px; background: var(--hover); }
+.od-code output { font: 700 22px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.14em; color: var(--fg); user-select: all; font-variant-numeric: tabular-nums; }
+.od-row { display: flex; align-items: center; gap: 6px; }
+.od-row > .pk-card { flex: 1; min-width: 0; }
 .pk-aimp { margin: 0; font-size: 11px; color: var(--muted); }
 .libmenu { width: 34px; height: 34px; }
 .libmenu svg { width: 18px; height: 18px; }

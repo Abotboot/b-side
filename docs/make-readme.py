@@ -12,6 +12,10 @@ STORE = 'https://apps.microsoft.com/detail/9PCLLLH15SMT'
 LANGS = [('en', 'README.md', 'English', 'guide.md'), ('es', 'README.es.md', 'Español', 'guide.es.md'), ('de', 'README.de.md', 'Deutsch', 'guide.de.md'),
          ('ja', 'README.ja.md', '日本語', 'guide.ja.md'), ('zh', 'README.zh.md', '中文', 'guide.zh.md'), ('ru', 'README.ru.md', 'Русский', 'guide.ru.md')]
 
+# Flag (docs/flags/, from lipis/flag-icons, MIT) and its alt text, per language.
+FLAGS = {'en': ('gb', 'United Kingdom flag'), 'es': ('py', 'Paraguay flag'), 'de': ('de', 'Germany flag'), 'ja': ('jp', 'Japan flag'),
+         'zh': ('cn', 'China flag'), 'ru': ('ru', 'Russia flag')}
+
 T = {
 'en': dict(
     tag="Your music library, in Orca's sidebar.",
@@ -183,12 +187,93 @@ T = {
     credits="Благодарности"),
 }
 
+# 2.5: the product as it is now (your own music, on the PC or in OneDrive, inside Orca, and a DJ any
+# agent can drive). Merged over T; the rest of T stays as it was.
+U = {
+'en': dict(
+    tag="Your own music, inside Orca.",
+    sub="Listen to your collection on your Windows PC or in your OneDrive from Orca's sidebar, with synced lyrics and three skins, and let any agent be your DJ. AIMP, a free player, does the playing.",
+    b3t="CD wears the colours of every cover on a deep black, Vinyl is leather and quiet gold, Cassette is an 80s tape\ndeck in pixels. Press the logo to pick one. The logo plays along: the disc spins, the tonearm lifts when you\npause, the reels turn only while the music plays.",
+    b5t="Connect your personal OneDrive from the panel with a code you approve on Microsoft's page, from any\ndevice. Its albums join the library with covers, artist pictures and lyrics, searchable at once, and\nplay in AIMP streamed: nothing is written to disk. Read only.",
+    b5a="Connecting OneDrive with a code, the connected folder, and the library playing a track from OneDrive",
+    b6="A DJ any agent can drive",
+    b6t="Turn on **Agent skill** in B-Side's settings and ask Claude, Codex or any other agent to *put on that\nalbum*, *make a playlist of slow songs*, *turn it down* or *what's playing?* It searches, plays, queues,\nskips and sets the volume through B-Side on this PC only, and never changes your files or accounts.",
+    b4t="B-Side only reads your music folders and never changes your files. No account, no tracking. Its\nnetwork use: a one-time 0.5&nbsp;MB download of its own helper from GitHub (checked by SHA-256, can be\nturned off), OneDrive only if you connect it, and the agents' DJ on 127.0.0.1 only.",
+    contrib="Open source (MIT): ideas and help are welcome, see [how to contribute](CONTRIBUTING.md).",
+    dj_link=('dj', 'The DJ for agents')),
+'es': dict(
+    tag="Tu propia música, dentro de Orca.",
+    sub="Escucha tu colección, en tu PC con Windows o en tu OneDrive, desde la barra lateral de Orca, con letras sincronizadas y tres aspectos, y deja que cualquier agente sea tu DJ. Suena en AIMP, un reproductor gratuito.",
+    b3t="CD se viste con los colores de cada portada sobre un negro profundo, Vinilo es cuero y oro sobrio, Casete es\nuna casetera de los 80 en píxeles. Toca el logo para elegir uno. El logo acompaña: el disco gira, la púa se\nlevanta al pausar y los carretes giran solo mientras suena la música.",
+    b5t="Conecta tu OneDrive personal desde el panel con un código que apruebas en la página de Microsoft,\ndesde cualquier dispositivo. Sus álbumes entran a la biblioteca con portadas, fotos de artista y\nletras, se buscan al instante y suenan en AIMP en streaming: no se escribe nada en el disco. Solo lectura.",
+    b5a="Conectar OneDrive con un código, la carpeta conectada y la biblioteca reproduciendo un tema de OneDrive",
+    b6="Un DJ que maneja cualquier agente",
+    b6t="Activa **Agent skill** en los ajustes de B-Side y pídele a Claude, a Codex o a cualquier otro agente que\n*ponga tal álbum*, *arme una lista de temas lentos*, *baje el volumen* o te diga *qué suena*. Busca, reproduce,\nencola, salta y ajusta el volumen a través de B-Side, solo en este PC, y nunca cambia tus archivos ni tus cuentas.",
+    b4t="B-Side solo lee tus carpetas de música y nunca cambia tus archivos. Sin cuenta y sin rastreo. Usa la red\npara descargar una vez, desde GitHub, su propio ayudante de 0,5&nbsp;MB (verificado por SHA-256, se puede\ndesactivar), para OneDrive solo si lo conectas, y el DJ de los agentes solo en 127.0.0.1.",
+    contrib="Código abierto (MIT): las ideas y la ayuda son bienvenidas, mira [cómo contribuir](CONTRIBUTING.md).",
+    dj_link=('dj', 'El DJ para agentes')),
+'de': dict(
+    tag="Deine eigene Musik, mitten in Orca.",
+    sub="Hör deine Sammlung auf deinem Windows-PC oder in deinem OneDrive aus Orcas Seitenleiste, mit synchronen Songtexten und drei Skins, und lass jeden Agenten deinen DJ sein. Abgespielt wird sie von AIMP, einem kostenlosen Player.",
+    b3t="CD trägt die Farben jedes Covers auf tiefem Schwarz, Vinyl ist Leder und dezentes Gold, Kassette ein Tapedeck\nder 80er in Pixeln. Drück aufs Logo, um einen zu wählen. Das Logo spielt mit: die Scheibe dreht sich, der\nTonarm hebt sich bei Pause, die Spulen drehen sich nur, solange Musik läuft.",
+    b5t="Verbinde dein persönliches OneDrive im Panel mit einem Code, den du auf Microsofts Seite bestätigst,\nvon jedem Gerät aus. Seine Alben kommen mit Covern, Künstlerbildern und Songtexten in die Bibliothek,\nsofort durchsuchbar, und laufen in AIMP als Stream: nichts wird auf die Platte geschrieben. Nur lesend.",
+    b5a="OneDrive mit einem Code verbinden, der verbundene Ordner und die Bibliothek, die einen Titel aus OneDrive spielt",
+    b6="Ein DJ, den jeder Agent bedienen kann",
+    b6t="Schalte **Agent skill** in B-Sides Einstellungen ein und bitte Claude, Codex oder einen anderen Agenten,\n*dieses Album aufzulegen*, *eine Playlist mit ruhigen Songs zu machen*, *leiser zu stellen* oder zu sagen, *was\nläuft*. Er sucht, spielt, reiht ein, springt und regelt die Lautstärke über B-Side, nur auf diesem PC, und ändert\nnie deine Dateien oder Konten.",
+    b4t="B-Side liest nur deine Musikordner und verändert nie deine Dateien. Kein Konto, kein Tracking. Das Netzwerk\nnutzt es für einen einmaligen Download seines eigenen Helfers von GitHub (0,5&nbsp;MB, per SHA-256 geprüft,\nabschaltbar), für OneDrive nur, wenn du es verbindest, und für den DJ der Agenten nur auf 127.0.0.1.",
+    contrib="Open Source (MIT): Ideen und Hilfe sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).",
+    dj_link=('dj', 'Der DJ für Agenten')),
+'ja': dict(
+    tag="あなた自身の音楽を、Orca の中で。",
+    sub="Windows PC や OneDrive にあるコレクションを Orca のサイドバーで聴けます。同期歌詞と 3 つのスキン、そしてどのエージェントでも DJ になれます。再生は無料プレーヤーの AIMP が担当します。",
+    b3t="CD は深い黒の上にジャケットごとの色をまとい、レコードは革と落ち着いた金、カセットは 80 年代のテープデッキをピクセルで。\nロゴを押してスキンを選びます。ロゴも一緒に動きます。ディスクが回り、一時停止でトーンアームが上がり、リールは再生中だけ回ります。",
+    b5t="パネルから個人用 OneDrive をつなぎます。どの端末でも Microsoft のページでコードを承認するだけ。アルバムはジャケット、\nアーティスト画像、歌詞とともにライブラリに加わり、すぐに検索でき、AIMP でストリーミング再生されます。ディスクには何も書き込みません。読み取り専用です。",
+    b5a="コードで OneDrive をつなぐ画面、接続済みのフォルダー、OneDrive の曲を再生中のライブラリ",
+    b6="どのエージェントでも DJ に",
+    b6t="B-Side の設定で **Agent skill** をオンにすれば、Claude や Codex などのエージェントに「このアルバムをかけて」\n「ゆっくりした曲でプレイリストを作って」「音量を下げて」「今何が流れてる？」と頼めます。検索、再生、キュー追加、\nスキップ、音量調整をこの PC の B-Side を通じて行い、ファイルやアカウントは一切変更しません。",
+    b4t="B-Side は音楽フォルダーを読むだけで、ファイルを変更しません。アカウント不要、トラッキングなし。ネットワークを使うのは、\nGitHub からの自前ヘルパー（0.5&nbsp;MB、SHA-256 で検証、オフにも可）の初回ダウンロード、接続した場合の OneDrive、\nそして 127.0.0.1 だけで動くエージェント用 DJ です。",
+    contrib="オープンソース（MIT）です。アイデアや協力を歓迎します：[貢献の方法](CONTRIBUTING.md)。",
+    dj_link=('dj', 'エージェント用 DJ')),
+'zh': dict(
+    tag="你自己的音乐，就在 Orca 里。",
+    sub="在 Orca 的侧边栏收听你 Windows 电脑或 OneDrive 中的收藏，带同步歌词和三种皮肤，还能让任何智能体当你的 DJ。播放由免费播放器 AIMP 完成。",
+    b3t="CD 在深黑底色上披上每张封面的颜色，黑胶是皮革与低调的金色，磁带是像素风的 80 年代卡座。点一下标志即可选择皮肤。\n标志也会随音乐而动：唱片旋转，暂停时唱臂抬起，磁带轮只在播放时转动。",
+    b5t="在面板里连接你的个人 OneDrive：在任何设备上打开 Microsoft 的页面批准一个代码即可。其中的专辑会带着封面、\n艺人照片和歌词加入音乐库，立即可搜索，并在 AIMP 中串流播放：不往磁盘写入任何内容。只读。",
+    b5a="用代码连接 OneDrive、已连接的文件夹，以及正在播放 OneDrive 曲目的音乐库",
+    b6="任何智能体都能当的 DJ",
+    b6t="在 B-Side 设置中打开 **Agent skill**，然后让 Claude、Codex 或其他智能体*放那张专辑*、*做一个慢歌歌单*、\n*调小音量*，或者问*正在放什么*。它只在这台电脑上通过 B-Side 搜索、播放、加入队列、切歌和调节音量，从不改动你的文件或账号。",
+    b4t="B-Side 只读取你的音乐文件夹，从不改动你的文件。无需账号，没有跟踪。它的联网用途：从 GitHub 下载一次它自己的\n0.5&nbsp;MB 辅助程序（经 SHA-256 校验，可关闭）；仅在你连接时访问 OneDrive；以及只在 127.0.0.1 上运行的智能体 DJ。",
+    contrib="开源（MIT）：欢迎提出想法和参与贡献，参见[如何贡献](CONTRIBUTING.md)。",
+    dj_link=('dj', '智能体 DJ')),
+'ru': dict(
+    tag="Ваша собственная музыка — прямо в Orca.",
+    sub="Слушайте свою коллекцию с ПК на Windows или из OneDrive в боковой панели Orca, с синхронными текстами и тремя скинами, и пусть любой агент станет вашим диджеем. Играет AIMP, бесплатный плеер.",
+    b3t="CD надевает цвета каждой обложки на глубоком чёрном, Винил — это кожа и сдержанное золото, Кассета — кассетная\nдека 80-х в пикселях. Нажмите на логотип, чтобы выбрать скин. Логотип живой: диск крутится, тонарм поднимается\nна паузе, катушки вращаются, только пока играет музыка.",
+    b5t="Подключите личный OneDrive прямо из панели кодом, который вы подтверждаете на странице Microsoft с любого\nустройства. Его альбомы попадают в медиатеку с обложками, фото исполнителей и текстами, сразу ищутся и играют\nв AIMP потоком: на диск ничего не записывается. Только чтение.",
+    b5a="Подключение OneDrive по коду, подключённая папка и медиатека, играющая трек из OneDrive",
+    b6="Диджей, которым управляет любой агент",
+    b6t="Включите **Agent skill** в настройках B-Side и попросите Claude, Codex или другого агента *поставить этот\nальбом*, *собрать плейлист из медленных песен*, *сделать потише* или спросите, *что играет*. Он ищет, включает,\nставит в очередь, переключает и меняет громкость через B-Side, только на этом ПК, и не трогает ваши файлы и аккаунты.",
+    b4t="B-Side только читает ваши папки с музыкой и никогда не меняет файлы. Без аккаунта и без слежки. Сеть нужна\nдля однократной загрузки собственного помощника с GitHub (0,5&nbsp;МБ, проверка SHA-256, можно отключить),\nдля OneDrive — только если вы его подключили, а диджей для агентов работает только на 127.0.0.1.",
+    contrib="Открытый код (MIT): идеи и помощь приветствуются, см. [как участвовать](CONTRIBUTING.md).",
+    dj_link=('dj', 'Диджей для агентов')),
+}
+for _lang, _u in U.items():
+    _link = _u.pop('dj_link')
+    T[_lang].update(_u)
+    T[_lang]['needs'] = T[_lang]['needs'].replace('1.4.248', '1.4.276')
+    _links = T[_lang]['links']
+    _links.insert([a for a, _ in _links].index('onedrive') + 1, _link)
+
+
 for lang, file, name, guide in LANGS:
     t = T[lang]
     if lang in ('ja', 'zh'):  # a line break inside CJK text shows as a space on GitHub
         t = {k: v.replace(chr(10), '') if isinstance(v, str) else v for k, v in t.items()}
     g = f'docs/{guide}'
-    bar = ' &nbsp;·&nbsp; '.join(f'<b>{n}</b>' if l == lang else f'<a href="{f}">{n}</a>' for l, f, n, _ in LANGS)
+    # Small flag images, not emoji (Windows draws flag emoji as two letters); a grey hairline keeps
+    # the white ones visible on GitHub's light theme.
+    flag = lambda l: f'<img src="docs/flags/{FLAGS[l][0]}.svg" height="14" alt="{FLAGS[l][1]}">'
+    bar = ' &nbsp;·&nbsp; '.join(f'{flag(l)} <b>{n}</b>' if l == lang else f'{flag(l)} <a href="{f}">{n}</a>' for l, f, n, _ in LANGS)
     links = ' ·\n'.join(f'[{label}]({g}#{a})' for a, label in t['links'])
     dot, sp = ('。', '') if lang in ('ja', 'zh') else ('.', ' ')
     subtxt = re.sub(r'(\. |。)(?=\S)', lambda m: m.group(1).strip() + '<br>', t['sub'], count=1)
@@ -232,6 +317,12 @@ for lang, file, name, guide in LANGS:
 
 {t['b5t']}
 
+{img('readme-onedrive.webp', t['b5a'])}
+
+### {t['b6']}
+
+{t['b6t']}
+
 ### {t['b4']}
 
 {t['b4t']}
@@ -252,6 +343,8 @@ orca plugin install icaceresc/b-side
 ## {t['more']}
 
 {links}
+
+{t['contrib']}
 
 ---
 

@@ -5,7 +5,7 @@
  * icon changes only when the state does, toggles that flip at once, mute kept apart from volume.
  * The artist and album under the title open their library pages when the track is in the library. */
 
-const S = { p: null, at: 0, seeking: false, artKey: undefined, polling: false, failures: 0, volBusy: false, lastVol: null, art: null, trackId: undefined, playing: undefined }
+const S = { p: null, at: 0, seeking: false, artKey: undefined, polling: false, polledAt: -Infinity, failures: 0, volBusy: false, lastVol: null, art: null, trackId: undefined, playing: undefined }
 // Views that mark the playing track (library rows, album cards); called when it changes.
 const PLAYING_HOOKS = new Set()
 const nowTrackId = () => (S.p && S.p.running && S.p.track && S.p.track.trackId) || null
@@ -17,7 +17,11 @@ function showNp(view) {
 }
 
 async function poll() {
-  if (document.hidden || S.polling) return
+  if (S.polling) return
+  // Out of sight the panel rests, except for a slow look while a OneDrive track plays: it keeps
+  // the worker up, which gives AIMP the queue's next links (src/playback.mjs).
+  if (document.hidden && (!(S.p?.track?.cloud && S.p.state === 'playing') || performance.now() - S.polledAt < 30000)) return
+  S.polledAt = performance.now()
   S.polling = true
   try {
     const p = await ask('player.state', {}, { timeoutMs: 25000 })
@@ -25,6 +29,7 @@ async function poll() {
     S.p = p
     S.at = performance.now()
     paint()
+    paintProgress()
   } catch (e) {
     // A slow or restarting AIMP keeps the last picture; only the status pill says so.
     S.failures++
@@ -362,19 +367,31 @@ function position() {
   const dur = p.durationMs || 0
   return { pos: dur ? Math.min(pos, dur) : pos, dur }
 }
-function tick() {
-  if (!S.seeking) {
-    const { pos, dur } = position()
-    const pct = dur ? (pos / dur) * 100 : 0
-    $('fill').style.width = pct + '%'
-    $('knob').style.left = pct + '%'
-    $('pos').textContent = fmt(pos)
-    $('dur').textContent = fmt(dur)
-    $('seek').setAttribute('aria-valuenow', String(Math.round(pct)))
-    $('seek').setAttribute('aria-valuetext', `${fmt(pos)} ${t('of')} ${fmt(dur)}`)
-    $('miniFill').style.width = pct + '%'
+// The progress bar and times: redrawn four times a second while AIMP plays and the panel shows,
+// once a second otherwise, and only what changed (an every-frame loop kept the panel at about 9 %
+// of a core with AIMP stopped).
+const PROG = { pct: '', pos: '', dur: '', label: '' }
+function paintProgress() {
+  if (S.seeking) return
+  const { pos, dur } = position()
+  const pct = (dur ? Math.round((pos / dur) * 1000) / 10 : 0) + '%'
+  if (pct !== PROG.pct) {
+    PROG.pct = pct
+    $('fill').style.width = pct
+    $('knob').style.left = pct
+    $('miniFill').style.width = pct
+    $('seek').setAttribute('aria-valuenow', String(Math.round(parseFloat(pct))))
   }
-  requestAnimationFrame(tick)
+  const p = fmt(pos)
+  const d = fmt(dur)
+  if (p !== PROG.pos) $('pos').textContent = PROG.pos = p
+  if (d !== PROG.dur) $('dur').textContent = PROG.dur = d
+  const label = `${p} ${t('of')} ${d}`
+  if (label !== PROG.label) $('seek').setAttribute('aria-valuetext', (PROG.label = label))
+}
+function tick() {
+  paintProgress()
+  setTimeout(() => requestAnimationFrame(tick), S.p?.state === 'playing' && !document.hidden ? 250 : 1000)
 }
 
 async function command(cmd, args) {
@@ -420,6 +437,7 @@ function toggle(name) {
     S.p.positionMs = ms
     S.at = performance.now()
     L.userScroll = -Infinity
+    paintProgress()
     command('seek', { positionMs: ms })
     followLyrics()
   })
@@ -504,6 +522,7 @@ function toggle(name) {
         S.p.positionMs = ms
         S.at = performance.now()
       }
+      paintProgress()
       command('seek', { positionMs: ms })
     }
     bar.addEventListener('pointermove', move)
@@ -519,6 +538,7 @@ function toggle(name) {
     // Move the bar now, so quick presses add up instead of all starting from the last poll.
     S.p.positionMs = ms
     S.at = performance.now()
+    paintProgress()
     command('seek', { positionMs: ms })
   })
 }

@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="README.md">English</a> &nbsp;·&nbsp; <a href="README.es.md">Español</a> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <b>日本語</b> &nbsp;·&nbsp; <a href="README.zh.md">中文</a> &nbsp;·&nbsp; <a href="README.ru.md">Русский</a>
+  <img src="docs/flags/gb.svg" height="14" alt="United Kingdom flag"> <a href="README.md">English</a> &nbsp;·&nbsp; <img src="docs/flags/py.svg" height="14" alt="Paraguay flag"> <a href="README.es.md">Español</a> &nbsp;·&nbsp; <img src="docs/flags/de.svg" height="14" alt="Germany flag"> <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <img src="docs/flags/jp.svg" height="14" alt="Japan flag"> <b>日本語</b> &nbsp;·&nbsp; <img src="docs/flags/cn.svg" height="14" alt="China flag"> <a href="README.zh.md">中文</a> &nbsp;·&nbsp; <img src="docs/flags/ru.svg" height="14" alt="Russia flag"> <a href="README.ru.md">Русский</a>
 </p>
 
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
-<p align="center"><b>あなたの音楽ライブラリを、Orca のサイドバーに。</b><br>
-Windows PC や OneDrive にある音楽を見て、探して、再生。<br>同期歌詞と 3 つのスキン付き。再生は無料のプレーヤー AIMP が担当します。</p>
+<p align="center"><b>あなた自身の音楽を、Orca の中で。</b><br>
+Windows PC や OneDrive にあるコレクションを Orca のサイドバーで聴けます。<br>同期歌詞と 3 つのスキン、そしてどのエージェントでも DJ になれます。再生は無料プレーヤーの AIMP が担当します。</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="サイドバーに B-Side を表示したエディターのウィンドウ。デモ曲を同期歌詞つきで再生し、CD スキンが 2 枚のジャケットの色に変わり、続いてレコード、カセットに切り替わる。どのロゴも回転している">
@@ -29,17 +29,23 @@ Windows PC や OneDrive にある音楽を見て、探して、再生。<br>同�
 
 ### 3 つのスキンと、音楽に合わせて動くロゴ
 
-CD はジャケットごとの色をまとい、レコードは革と古金、カセットは 80 年代のテープデッキをピクセルで。ロゴを押してスキンを選びます。ロゴは音楽が鳴っている間は回り、一時停止すると止まります。
+CD は深い黒の上にジャケットごとの色をまとい、レコードは革と落ち着いた金、カセットは 80 年代のテープデッキをピクセルで。ロゴを押してスキンを選びます。ロゴも一緒に動きます。ディスクが回り、一時停止でトーンアームが上がり、リールは再生中だけ回ります。
 
 <p align="center"><img src="docs/readme-skins.webp" width="100%" alt="同じパネルを CD、レコード、カセットの各スキンで表示"></p>
 
 ### OneDrive をダウンロードせずに
 
-パネルから個人用 OneDrive に接続します。Microsoft のページで、どのデバイスからでもコードを承認するだけです。アルバムはジャケット・アーティスト画像・歌詞付きでライブラリに入り、すぐに検索できます。ダウンロードされるのは再生中の曲だけで、AIMP が行います。読み取り専用です。
+パネルから個人用 OneDrive をつなぎます。どの端末でも Microsoft のページでコードを承認するだけ。アルバムはジャケット、アーティスト画像、歌詞とともにライブラリに加わり、すぐに検索でき、AIMP でストリーミング再生されます。ディスクには何も書き込みません。読み取り専用です。
+
+<p align="center"><img src="docs/readme-onedrive.webp" width="100%" alt="コードで OneDrive をつなぐ画面、接続済みのフォルダー、OneDrive の曲を再生中のライブラリ"></p>
+
+### どのエージェントでも DJ に
+
+B-Side の設定で **Agent skill** をオンにすれば、Claude や Codex などのエージェントに「このアルバムをかけて」「ゆっくりした曲でプレイリストを作って」「音量を下げて」「今何が流れてる？」と頼めます。検索、再生、キュー追加、スキップ、音量調整をこの PC の B-Side を通じて行い、ファイルやアカウントは一切変更しません。
 
 ### ローカルで、プライベート
 
-B-Side は音楽フォルダーを読むだけで、ファイルを変更しません。アカウント不要、トラッキングなし。PC 上の音楽なら、ネットワークを使うのは GitHub から自分のヘルパー（0.5&nbsp;MB）を一度だけダウンロードするときだけで、SHA-256 で確認し、オフにもできます。
+B-Side は音楽フォルダーを読むだけで、ファイルを変更しません。アカウント不要、トラッキングなし。ネットワークを使うのは、GitHub からの自前ヘルパー（0.5&nbsp;MB、SHA-256 で検証、オフにも可）の初回ダウンロード、接続した場合の OneDrive、そして 127.0.0.1 だけで動くエージェント用 DJ です。
 [何を読み、書き、ダウンロードするか](docs/guide.ja.md#privacy)。
 
 ## インストール
@@ -52,7 +58,7 @@ orca plugin install icaceresc/b-side
 
 Orca が B-Side に許可される内容を表示し、`--approve <コード>` を付けた同じコマンドを出力するので、それを実行します。あとは右のサイドバーで **B-Side** を開き、音楽フォルダーを選ぶだけです。
 
-**必要なもの：** Windows 10 または 11、[Orca](https://github.com/stablyai/orca) 1.4.248 以降、[Microsoft Store の AIMP](https://apps.microsoft.com/detail/9PCLLLH15SMT)（無料）。AIMP がまだなら `install.ps1` が準備します：[インストールの詳細](docs/guide.ja.md#install)。
+**必要なもの：** Windows 10 または 11、[Orca](https://github.com/stablyai/orca) 1.4.276 以降、[Microsoft Store の AIMP](https://apps.microsoft.com/detail/9PCLLLH15SMT)（無料）。AIMP がまだなら `install.ps1` が準備します：[インストールの詳細](docs/guide.ja.md#install)。
 
 ## もっと知る
 
@@ -63,9 +69,12 @@ Orca が B-Side に許可される内容を表示し、`--approve <コード>` �
 [アップデート](docs/guide.ja.md#update) ·
 [クラウドにある音楽](docs/guide.ja.md#two-ways-to-use-it) ·
 [OneDrive に接続](docs/guide.ja.md#onedrive) ·
+[エージェント用 DJ](docs/guide.ja.md#dj) ·
 [しくみ](docs/guide.ja.md#how-it-works) ·
 [ヘルパーを確認する](docs/guide.ja.md#verify-helper) ·
 [開発](docs/guide.ja.md#develop)
+
+オープンソース（MIT）です。アイデアや協力を歓迎します：[貢献の方法](CONTRIBUTING.md)。
 
 ---
 

@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="README.md">English</a> &nbsp;·&nbsp; <b>Español</b> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="README.zh.md">中文</a> &nbsp;·&nbsp; <a href="README.ru.md">Русский</a>
+  <img src="docs/flags/gb.svg" height="14" alt="United Kingdom flag"> <a href="README.md">English</a> &nbsp;·&nbsp; <img src="docs/flags/py.svg" height="14" alt="Paraguay flag"> <b>Español</b> &nbsp;·&nbsp; <img src="docs/flags/de.svg" height="14" alt="Germany flag"> <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <img src="docs/flags/jp.svg" height="14" alt="Japan flag"> <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <img src="docs/flags/cn.svg" height="14" alt="China flag"> <a href="README.zh.md">中文</a> &nbsp;·&nbsp; <img src="docs/flags/ru.svg" height="14" alt="Russia flag"> <a href="README.ru.md">Русский</a>
 </p>
 
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
-<p align="center"><b>Tu biblioteca de música, en la barra lateral de Orca.</b><br>
-Explora, busca y reproduce la música de tu PC con Windows o de tu OneDrive, con letras sincronizadas y tres aspectos.<br>Suena a través de AIMP, un reproductor gratuito.</p>
+<p align="center"><b>Tu propia música, dentro de Orca.</b><br>
+Escucha tu colección, en tu PC con Windows o en tu OneDrive, desde la barra lateral de Orca, con letras sincronizadas y tres aspectos, y deja que cualquier agente sea tu DJ.<br>Suena en AIMP, un reproductor gratuito.</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="Una ventana de editor con B-Side en su barra lateral reproduciendo una canción de demostración con letra sincronizada: el aspecto CD toma los colores de dos portadas, luego Vinilo y Casete, cada uno con su logo girando">
@@ -31,8 +31,9 @@ tus archivos o de un `.lrc` junto a la canción.
 
 ### Tres aspectos, y un logo que sigue la música
 
-CD se viste con los colores de cada portada, Vinilo es cuero y oro viejo, Casete es una casetera de
-los 80 en píxeles. Toca el logo para elegir uno; gira mientras suena la música y se detiene al pausar.
+CD se viste con los colores de cada portada sobre un negro profundo, Vinilo es cuero y oro sobrio, Casete es
+una casetera de los 80 en píxeles. Toca el logo para elegir uno. El logo acompaña: el disco gira, la púa se
+levanta al pausar y los carretes giran solo mientras suena la música.
 
 <p align="center"><img src="docs/readme-skins.webp" width="100%" alt="El mismo panel en los aspectos CD, Vinilo y Casete"></p>
 
@@ -40,13 +41,21 @@ los 80 en píxeles. Toca el logo para elegir uno; gira mientras suena la música
 
 Conecta tu OneDrive personal desde el panel con un código que apruebas en la página de Microsoft,
 desde cualquier dispositivo. Sus álbumes entran a la biblioteca con portadas, fotos de artista y
-letras, y se buscan al instante; solo se descarga el tema que suena, y lo descarga AIMP. Solo lectura.
+letras, se buscan al instante y suenan en AIMP en streaming: no se escribe nada en el disco. Solo lectura.
+
+<p align="center"><img src="docs/readme-onedrive.webp" width="100%" alt="Conectar OneDrive con un código, la carpeta conectada y la biblioteca reproduciendo un tema de OneDrive"></p>
+
+### Un DJ que maneja cualquier agente
+
+Activa **Agent skill** en los ajustes de B-Side y pídele a Claude, a Codex o a cualquier otro agente que
+*ponga tal álbum*, *arme una lista de temas lentos*, *baje el volumen* o te diga *qué suena*. Busca, reproduce,
+encola, salta y ajusta el volumen a través de B-Side, solo en este PC, y nunca cambia tus archivos ni tus cuentas.
 
 ### Local y privado
 
-B-Side solo lee tus carpetas de música y nunca cambia tus archivos. Sin cuenta y sin rastreo: con la
-música en tu PC, su único uso de la red es descargar una vez, desde GitHub, su propio helper de
-0,5&nbsp;MB, comprobado por SHA-256, y puedes desactivarlo.
+B-Side solo lee tus carpetas de música y nunca cambia tus archivos. Sin cuenta y sin rastreo. Usa la red
+para descargar una vez, desde GitHub, su propio ayudante de 0,5&nbsp;MB (verificado por SHA-256, se puede
+desactivar), para OneDrive solo si lo conectas, y el DJ de los agentes solo en 127.0.0.1.
 [Qué lee, qué escribe y qué descarga](docs/guide.es.md#privacy).
 
 ## Instalación
@@ -60,7 +69,7 @@ orca plugin install icaceresc/b-side
 Orca muestra lo que B-Side podrá hacer e imprime el mismo comando con `--approve <código>`:
 ejecútalo. Luego abre **B-Side** en la barra lateral derecha y elige tus carpetas de música.
 
-**Necesitas** Windows 10 u 11, [Orca](https://github.com/stablyai/orca) 1.4.248 o posterior y
+**Necesitas** Windows 10 u 11, [Orca](https://github.com/stablyai/orca) 1.4.276 o posterior y
 [AIMP de Microsoft Store](https://apps.microsoft.com/detail/9PCLLLH15SMT) (gratis). ¿No tienes AIMP? `install.ps1` lo prepara por ti:
 [Instalación en detalle](docs/guide.es.md#install).
 
@@ -73,9 +82,12 @@ ejecútalo. Luego abre **B-Side** en la barra lateral derecha y elige tus carpet
 [Actualizar](docs/guide.es.md#update) ·
 [Tu música en la nube](docs/guide.es.md#two-ways-to-use-it) ·
 [Conecta tu OneDrive](docs/guide.es.md#onedrive) ·
+[El DJ para agentes](docs/guide.es.md#dj) ·
 [Cómo funciona](docs/guide.es.md#how-it-works) ·
 [Comprobar el helper](docs/guide.es.md#verify-helper) ·
 [Desarrollo](docs/guide.es.md#develop)
+
+Código abierto (MIT): las ideas y la ayuda son bienvenidas, mira [cómo contribuir](CONTRIBUTING.md).
 
 ---
 

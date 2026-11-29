@@ -15,7 +15,7 @@ import { createOneDrive } from '../src/cloud/onedrive.mjs'
 import { redact } from '../src/cloud/redact.mjs'
 import { createVault } from '../src/cloud/vault.mjs'
 import { createLibrary } from '../src/library/index.mjs'
-import { cleanCloudLists, CLOUD_PREFIX, createPlayback } from '../src/playback.mjs'
+import { CHUNK_MS, cleanCloudLists, CLOUD_PREFIX, createPlayback, LINK_REFRESH_MS } from '../src/playback.mjs'
 
 const SCRATCH = fileURLToPath(new URL('../scratch/', import.meta.url))
 const dirs = []
@@ -595,51 +595,342 @@ test('disconnect forgets the grant, the folders, the index and the downloaded fi
 
 // ---------------------------------------------------------------- playing cloud tracks
 
-function fakeAimp() {
-  const s = { file: '', state: 'stopped', lists: [], opened: [], inserted: [] }
+// An AIMP with one playlist: opening a file starts a fresh one (AIMP's "Default"), /INSERT appends a
+// list's entries, Next and Previous move through it. A web address reports no file name (AIMP 4.60
+// with OneDrive links) unless `named`; its track number comes from `numberOf`.
+function fakeAimp({ named = false, numberOf = () => 0, albumOf = () => '', msOf = () => 0 } = {}) {
+  const s = { list: [], idx: -1, state: 'stopped', positionMs: 0, mute: false, shuffle: false, lists: [], opened: [], inserted: [], calls: [] }
   return {
     s,
     call: async (cmd, args) => {
-      if (cmd === 'state') return { running: true, state: s.state, positionMs: 0, track: { active: Boolean(s.file), fileName: s.file } }
-      if (cmd === 'openFile' || cmd === 'insertFile') {
-        const text = await readFile(args.path, 'utf8')
-        s.lists.push(text)
-        ;(cmd === 'openFile' ? s.opened : s.inserted).push(args.path)
-        if (cmd === 'openFile') {
-          s.file = /\.m3u8$/i.test(args.path) ? text.split('\n').find((l) => l && !l.startsWith('#')) : args.path
+      s.calls.push(cmd)
+      const e = s.list[s.idx]
+      const web = typeof e === 'string' && /^https?:/i.test(e)
+      switch (cmd) {
+        case 'state':
+          return { running: true, state: s.state, positionMs: s.positionMs, mute: s.mute, shuffle: s.shuffle, track: { active: Boolean(e), fileName: e ? (web && !named ? '' : e) : '', trackNumber: web ? numberOf(e) : 0, album: web ? albumOf(e) : '', durationMs: web ? msOf(e) : 0 } }
+        case 'openFile':
+          assert.doesNotMatch(args.path, /\.m3u8$/i, 'opening a list adds an AIMP playlist tab')
+          s.opened.push(args.path)
+          s.list = [args.path]
+          s.idx = 0
           s.state = 'playing'
+          s.positionMs = 0
+          return 'store'
+        case 'insertFile': {
+          const text = await readFile(args.path, 'utf8')
+          s.lists.push(text)
+          s.inserted.push(args.path)
+          s.list.push(...text.split('\n').filter((l) => l && !l.startsWith('#')))
+          return 'store'
         }
-        return 'store'
+        case 'next':
+        case 'previous':
+          s.idx = Math.min(Math.max(s.idx + (cmd === 'next' ? 1 : -1), 0), s.list.length - 1)
+          s.positionMs = 0
+          return true
+        case 'mute':
+          s.mute = args.on
+          return true
+        case 'shuffle':
+          s.shuffle = args.on
+          return true
+        case 'seek':
+          s.positionMs = args.positionMs
+          return true
+        case 'pause':
+          s.state = s.state === 'paused' ? 'playing' : 'paused'
+          return true
+        default:
+          return null
       }
-      return null
     }
   }
 }
 
-test('a cloud album plays from the chosen track as a one-off list, deleted once AIMP plays it', async () => {
+const link = (path) => ({ kind: 'url', entry: `https://download.example/${path.split('\\').pop().replace(/ /g, '_')}?tempauth=${SECRETS.tempauth}` })
+const numberIn = (url) => Number(/\/(\d+)_/.exec(url)?.[1] ?? 0)
+const cloudAlbum = (n, ms = 4 * 60000) => Array.from({ length: n }, (_, i) => ({ id: `t${i + 1}`, path: `${VIRTUAL_ROOT}F!1\\Art\\Alb\\${String(i + 1).padStart(2, '0')} T${i + 1}.flac`, cloud: true, number: i + 1, durationMs: ms, title: `T${i + 1}`, artist: 'A' }))
+const playing = (aimp) => aimp.s.list[aimp.s.idx]
+
+test('a cloud album plays from the chosen track in one AIMP playlist, and Previous reaches the tracks before it', async () => {
   const dir = await tempDir()
-  const aimp = fakeAimp()
-  const album = ['01 A.flac', '02 B.flac', '03 C.flac'].map((n, i) => ({ id: `t${i}`, path: `${VIRTUAL_ROOT}F!1\\Art\\Alb\\${n}`, cloud: true }))
-  const playback = createPlayback({
-    call: aimp.call,
-    resolveTracks: async () => album,
-    albumTracks: async () => album,
-    cloudEntry: async (path) => ({ kind: 'url', entry: `https://download.example/${path.split('\\').pop()}?tempauth=${SECRETS.tempauth}` }),
-    dir,
-    sleep: noSleep
-  })
-  await playback.playAlbum({ albumId: 'l1', trackId: 't1' })
-  assert.equal(aimp.s.opened.length, 1)
-  assert.match(aimp.s.opened[0], new RegExp(`${CLOUD_PREFIX}.*\\.m3u8$`))
-  assert.deepEqual(aimp.s.lists[0].trim().split('\n').slice(1).map((l) => l.split('?')[0]), ['https://download.example/02 B.flac', 'https://download.example/03 C.flac'], 'from the chosen track: AIMP never fetches the first')
-  assert.deepEqual(await readdir(dir), ['cloud-queue.json'], 'the list (with its short-lived links) is gone once AIMP plays it')
-  // "Add to queue" appends through a list too, removed later.
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(3)
   const timers = []
-  const p2 = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async () => ({ kind: 'cloud', entry: 'cloud://{X}/Root/R/a/b.flac' }), dir, sleep: noSleep, later: (ms, fn) => timers.push(fn) })
-  await p2.enqueue({ trackIds: ['t2'], mode: 'end' })
-  assert.equal(aimp.s.inserted.length, 1)
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: (ms, fn) => timers.push(fn) })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't2' })
+  assert.equal(aimp.s.opened.length, 1, 'one file opened, no list: no new playlist tab')
+  assert.match(aimp.s.opened[0], /[\\/]B-Side\.wav$/, "B-Side's silence starts a fresh playlist")
+  assert.deepEqual(aimp.s.list.slice(1).map((l) => l.split('?')[0]), ['https://download.example/01_T1.flac', 'https://download.example/02_T2.flac', 'https://download.example/03_T3.flac'])
+  assert.match(playing(aimp), /02_T2/, 'AIMP plays the chosen track')
+  assert.equal(aimp.s.mute, false, 'muted while stepping, then put back')
+  assert.equal(playback.cloudGuess({ trackNumber: 2 }), 't2')
+  await aimp.call('previous', {})
+  assert.match(playing(aimp), /01_T1/, 'Previous goes back to the first track')
+  // The silence before the first track is skipped on the next look.
+  await aimp.call('previous', {})
+  await playback.tick()
+  assert.match(playing(aimp), /01_T1/)
+  const silence = await readFile(join(dir, 'B-Side.wav'))
+  assert.equal(silence.subarray(0, 4).toString(), 'RIFF')
   await Promise.all(timers.map((fn) => fn()))
-  assert.deepEqual(await readdir(dir), ['cloud-queue.json'])
+  assert.deepEqual((await readdir(dir)).sort(), ['B-Side.wav', 'cloud-queue.json'], 'the lists (with their short-lived links) are gone')
+  // "Add to queue" on a cloud queue that is all in AIMP appends the new tracks at once.
+  await playback.enqueue({ trackIds: ['t3'], mode: 'end' })
+  assert.equal(aimp.s.inserted.length, 2)
+  assert.equal(aimp.s.list.length, 5)
+})
+
+test('a long cloud queue gets its links in chunks while it plays', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(30, 5 * 60000)
+  let clock = 1e6
+  let asked = 0
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => (asked++, link(p)), dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't1' })
+  assert.equal(aimp.s.list.length - 1, 8, `about ${CHUNK_MS / 60000} minutes of music get links`)
+  assert.equal(asked, 8, 'one link per track of the chunk, not 30')
+  // AIMP reaches the second to last track of the chunk: the next chunk follows.
+  aimp.s.idx = 7
+  clock += 35 * 60000
+  await playback.tick()
+  assert.equal(aimp.s.list.length - 1, 16)
+  assert.match(aimp.s.list[9], /09_T9/, 'in order, after the first chunk')
+  assert.equal(playback.cloudGuess({ trackNumber: 9 }), 't9')
+  // Not again before it is needed, nor more often than every few seconds.
+  aimp.s.idx = 8
+  clock += 1000
+  assert.equal(playback.tick(), null)
+  clock += 10000
+  await playback.tick()
+  assert.equal(aimp.s.list.length - 1, 16)
+})
+
+test('the next links never land in a list that is not B-Side’s: AIMP is checked again right before', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(30, 5 * 60000)
+  let clock = 1e6
+  let switchAway = false
+  const cloudEntry = async (p) => {
+    // While the links come, the person opens a file of their own in AIMP.
+    if (switchAway) Object.assign(aimp.s, { list: ['C:\\Music\\mine.flac'], idx: 0, state: 'playing' })
+    return link(p)
+  }
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry, dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't1' })
+  aimp.s.idx = 7
+  clock += 60000
+  switchAway = true
+  await playback.tick()
+  assert.equal(aimp.s.inserted.length, 1, 'no second /INSERT into their list')
+  assert.deepEqual(aimp.s.list, ['C:\\Music\\mine.flac'])
+})
+
+test('a OneDrive link is told apart by album and length when numbers repeat or are missing', async () => {
+  const dir = await tempDir()
+  const tracks = [
+    { id: 'a1', path: `${VIRTUAL_ROOT}F!1\\X\\One\\01 a.flac`, cloud: true, number: 1, album: 'One', durationMs: 200000, title: 'a', artist: 'X' },
+    { id: 'b1', path: `${VIRTUAL_ROOT}F!1\\X\\Two\\01 b.flac`, cloud: true, number: 1, album: 'Two', durationMs: 150000, title: 'b', artist: 'X' },
+    { id: 'c0', path: `${VIRTUAL_ROOT}F!1\\X\\Two\\c.flac`, cloud: true, number: null, album: 'Two', durationMs: 90000, title: 'c', artist: 'X' }
+  ]
+  const info = { '01_a.flac': ['One', 200000, 1], '01_b.flac': ['Two', 150500, 1], 'c.flac': ['Two', 90000, 0] }
+  const of = (url, i) => info[url.split('/').pop().split('?')[0]][i]
+  const aimp = fakeAimp({ albumOf: (u) => of(u, 0), msOf: (u) => of(u, 1), numberOf: (u) => of(u, 2) })
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => tracks, albumTracks: async () => tracks, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await playback.playTracks({ trackIds: ['a1', 'b1', 'c0'], startIndex: 1 })
+  assert.equal(playback.cloudGuess({ trackNumber: 1, album: 'Two', durationMs: 150500 }), 'b1')
+  assert.equal(playback.cloudGuess({ trackNumber: 1, album: 'One', durationMs: 200000 }), 'a1')
+  assert.equal(playback.cloudGuess({ trackNumber: 0, album: 'Two', durationMs: 90000 }), 'c0', 'no number: album and length')
+  assert.equal(playback.cloudGuess({ trackNumber: 0, album: '', durationMs: 0 }), null, 'nothing to go by')
+  // Same number and album, lengths 1 s apart: the closest length wins.
+  const twins = [
+    { id: 'p1', path: `${VIRTUAL_ROOT}F!1` + String.fromCharCode(92) + 'p1.flac', cloud: true, number: 1, album: 'Same', durationMs: 180000 },
+    { id: 'q1', path: `${VIRTUAL_ROOT}F!1` + String.fromCharCode(92) + 'q1.flac', cloud: true, number: 1, album: 'Same', durationMs: 181000 }
+  ]
+  const aimp2 = fakeAimp({ albumOf: () => 'Same', numberOf: () => 1, msOf: (u) => (u.includes('q1') ? 181000 : 180000) })
+  const p2 = createPlayback({ call: aimp2.call, resolveTracks: async () => twins, albumTracks: async () => twins, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 181000 }), 'q1')
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180000 }), 'p1')
+  // 300 ms apart: the exact length still wins; an unknown length never beats a known one.
+  twins[1].durationMs = 180300
+  await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180300 }), 'q1')
+  twins[0].durationMs = null
+  await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180300 }), 'q1')
+  // A Next that does not advance, between two tracks 1 s apart: B-Side notices and steps again.
+  twins[0].durationMs = 180000
+  twins[1].durationMs = 181000
+  const aimp3 = fakeAimp({ albumOf: () => 'Same', numberOf: () => 1, msOf: (u) => (u.includes('q1') ? 181000 : 180000) })
+  let skipOne = 2 // the stub's Next lands on p1; the next one is lost
+  const call3 = async (cmd, args) => (cmd === 'next' && --skipOne === 0 ? true : aimp3.call(cmd, args))
+  const p3 = createPlayback({ call: call3, resolveTracks: async () => twins, albumTracks: async () => twins, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await p3.playTracks({ trackIds: ['p1', 'q1'], startIndex: 1 })
+  assert.match(aimp3.s.list[aimp3.s.idx], /q1/)
+})
+
+test('a rebuild or a "play next" never replaces a playlist AIMP switched to while the links came', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(4)
+  let clock = 1e6
+  let switchAway = false
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  const cloudEntry = async (p) => {
+    if (switchAway) Object.assign(aimp.s, { list: [mine], idx: 0, state: 'paused' })
+    return link(p)
+  }
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry, dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't2' })
+  aimp.s.state = 'paused'
+  clock += LINK_REFRESH_MS + 60000
+  switchAway = true
+  await playback.tick()
+  assert.equal(aimp.s.opened.length, 1, 'no rebuild over their file')
+  assert.deepEqual(aimp.s.list, [mine])
+  // "Play next" while the links come: refused, nothing changes.
+  switchAway = false
+  await playback.playAlbum({ albumId: 'l1', trackId: 't2' })
+  switchAway = true
+  await assert.rejects(playback.enqueue({ trackIds: ['t4'], mode: 'next' }), { code: 'aimp_error' })
+  assert.deepEqual(aimp.s.list, [mine])
+})
+
+test('a play started from OneDrive stops if AIMP switches to something else before the steps', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(4)
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  const nexts = []
+  // Right after B-Side's /INSERT, the person opens their own file.
+  const call = async (cmd, args) => {
+    const out = await aimp.call(cmd, args)
+    if (cmd === 'insertFile') Object.assign(aimp.s, { list: [mine], idx: 0, state: 'playing' })
+    if (cmd === 'next') nexts.push(aimp.s.list[aimp.s.idx])
+    return out
+  }
+  const playback = createPlayback({ call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(playback.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
+  assert.deepEqual(nexts, [], 'no Next sent into their playlist')
+  assert.deepEqual(aimp.s.list, [mine])
+  assert.equal(aimp.s.mute, false, 'unmuted again')
+})
+
+test('B-Side’s own link without tags yet counts as its own; a switch after the last Next is refused', async () => {
+  const dir = await tempDir()
+  const album = cloudAlbum(4)
+  // Links report nothing (no name, no number) until they play a moment: the steps go on.
+  const quiet = fakeAimp()
+  const p1 = createPlayback({ call: quiet.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await p1.playAlbum({ albumId: 'l1', trackId: 't3' })
+  assert.match(playing(quiet), /03_T3/)
+  // The person opens their own file right after the last Next: refused, no seek or pause to it.
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  let nexts = 0
+  const sent = []
+  const call = async (cmd, args) => {
+    const out = await aimp.call(cmd, args)
+    if (cmd === 'next' && ++nexts === 2) Object.assign(aimp.s, { list: [mine], idx: 0, state: 'playing' })
+    if (cmd === 'seek' || cmd === 'pause') sent.push(cmd)
+    return out
+  }
+  const p2 = createPlayback({ call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(p2.playAlbum({ albumId: 'l1', trackId: 't2' }), { code: 'aimp_error' })
+  assert.deepEqual(sent, [])
+  assert.deepEqual(aimp.s.list, [mine])  // Someone else's web stream with tags that match none of B-Side's links gets no Next.
+  const radio = (u) => u.includes('radio.example')
+  const other = fakeAimp({ numberOf: (u) => (radio(u) ? 9 : numberIn(u)), albumOf: (u) => (radio(u) ? 'Elsewhere' : '') })
+  let n3 = 0
+  const call3 = async (cmd, args) => {
+    const out = await other.call(cmd, args)
+    if (cmd === 'next' && ++n3 === 2) Object.assign(other.s, { list: ['https://radio.example/live.flac'], idx: 0, state: 'playing' })
+    return out
+  }
+  const p3 = createPlayback({ call: call3, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(p3.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
+  assert.equal(n3, 2, 'no third Next into the stream')
+  // A stream with no name and no number but an album and length that match nothing, right after the
+  // last Next: not counted as arriving.
+  const other4 = fakeAimp({ numberOf: (u) => (radio(u) ? 0 : numberIn(u)), albumOf: (u) => (radio(u) ? 'Elsewhere' : ''), msOf: (u) => (radio(u) ? 99000 : 0) })
+  let n4 = 0
+  const call4 = async (cmd, args) => {
+    const out = await other4.call(cmd, args)
+    if (cmd === 'next' && ++n4 === 3) Object.assign(other4.s, { list: ['https://radio.example/live.flac'], idx: 0, state: 'playing' })
+    return out
+  }
+  const p4 = createPlayback({ call: call4, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(p4.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
+})
+
+test('a refused "add to the end" leaves nothing behind for a later look', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(3)
+  let clock = 1e6
+  let switchAway = false
+  let saved = null
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  const cloudEntry = async (p) => {
+    if (switchAway) {
+      saved = { ...aimp.s, list: [...aimp.s.list] }
+      Object.assign(aimp.s, { list: [mine], idx: 0 })
+    }
+    return link(p)
+  }
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry, dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't1' })
+  switchAway = true
+  await assert.rejects(playback.enqueue({ trackIds: ['t3'], mode: 'end' }), { code: 'aimp_error' })
+  // Back to B-Side's queue: a look adds nothing that was refused.
+  switchAway = false
+  Object.assign(aimp.s, { list: saved.list, idx: saved.idx })
+  const before = aimp.s.list.length
+  clock += 10000
+  await playback.tick()
+  assert.equal(aimp.s.list.length, before)
+})
+
+test('Disconnect forgets the cloud play queue (its ids and album names)', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(2)
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1' })
+  assert.ok((await readdir(dir)).includes('cloud-queue.json'))
+  await playback.forgetCloud()
+  assert.equal((await readdir(dir)).includes('cloud-queue.json'), false)
+  assert.equal(playback.cloudGuess({ trackNumber: 1 }), null)
+  // Disconnect while a play is under way: the play cannot write the queue back after it.
+  const playing = playback.playAlbum({ albumId: 'l1' })
+  const forgot = playback.forgetCloud()
+  await Promise.all([playing, forgot])
+  assert.equal((await readdir(dir)).includes('cloud-queue.json'), false)
+})
+
+test('links that would expire during a long pause are replaced, and AIMP stays paused where it was', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(4)
+  let clock = 1e6
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't2' })
+  aimp.s.positionMs = 61000
+  aimp.s.state = 'paused'
+  clock += LINK_REFRESH_MS - 60000
+  await playback.tick()
+  assert.equal(aimp.s.opened.length, 1, 'fresh enough: nothing changes')
+  clock += 2 * 60000
+  await playback.tick()
+  assert.equal(aimp.s.opened.length, 2, 'the queue again, with new links')
+  assert.match(playing(aimp), /02_T2/)
+  assert.equal(aimp.s.positionMs, 61000)
+  assert.equal(aimp.s.state, 'paused')
+  assert.equal(aimp.s.mute, false)
 })
 
 test('cloud lists a previous worker left are removed at start; other files stay', async () => {
@@ -675,11 +966,11 @@ test('the whole flow through the worker: no token in logs, storage, answers or f
     settings,
     host: { has: (m) => m === 'secrets.protection', call: async () => ({ status: 'os-keyring' }) }
   }
-  const aimp = fakeAimp()
+  const aimp = fakeAimp({ named: true })
   const helper = { request: (cmd, args) => (cmd === 'musicFolder' ? Promise.resolve(null) : cmd === 'thumb' ? Promise.resolve(JPEG.toString('base64')) : aimp.call(cmd, args)), close() {} }
   const od = createOneDrive({ secrets, storage, protection: async () => 'os-keyring', clientId: CLIENT, fetch: ms.fetch, sleep: noSleep, dir: join(dir, 'cloud'), log: (m) => orca.log(redact(m)) })
   const library = createLibrary({ helper, settings, cacheDir: join(dir, 'cache'), cloud: od.cloud, log: (m) => orca.log(redact(m)) })
-  activate(orca, { aimp: helper, onedrive: od, queueDir: join(dir, 'queue'), handlers: { library, playback: { dir: join(dir, 'queue'), sleep: noSleep } } })
+  activate(orca, { aimp: helper, onedrive: od, queueDir: join(dir, 'queue'), agent: false, handlers: { library, playback: { dir: join(dir, 'queue'), sleep: noSleep } } })
   const ask = async (name, input) => handlers.get(name)(input)
   const answers = []
   const keep = async (p) => {
@@ -770,17 +1061,53 @@ test('untagged album folders named "YYYY - Album" give the year and the album na
 
 test('a worker Orca restarted still knows which cloud track AIMP plays (no file name)', async () => {
   const dir = await tempDir()
-  const aimp = fakeAimp()
-  const album = [1, 2, 3].map((n) => ({ id: `t${n}`, path: `${VIRTUAL_ROOT}F!1/Art/Alb/0${n} x.flac`, cloud: true, number: n, title: `T${n}`, artist: 'A' }))
-  const opts = { call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => ({ kind: 'url', entry: `https://download.example/${p.slice(-8)}` }), dir, sleep: noSleep }
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(3)
+  const opts = { call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} }
   await createPlayback(opts).playAlbum({ albumId: 'l1', trackId: 't2' })
   const text = aimp.s.lists[0]
-  assert.match(text, /#EXTINF:-1,A - T2\n/, 'AIMP shows the title of a link from the list')
+  assert.match(text, /#EXTINF:240,A - T2\n/, 'AIMP shows the title and length of a link from the list')
   const saved = await readFile(join(dir, 'cloud-queue.json'), 'utf8')
   assert.doesNotMatch(saved, /https?:/, 'no address is kept')
   const next = createPlayback(opts)
   await next.restored
   assert.equal(next.cloudGuess({ trackNumber: 3 }), 't3')
-  assert.equal(next.cloudGuess({ trackNumber: 1 }), null, 'not in the list (it started at track 2)')
+  assert.equal(next.cloudGuess({ trackNumber: 1 }), 't1', 'the tracks before the chosen one are in the list too')
+  assert.equal(next.cloudGuess({ trackNumber: 4 }), null, 'not in the list')
   assert.equal(next.cloudGuess({}), null)
+})
+
+test('a collection both in a library folder and connected through OneDrive is listed once', async () => {
+  const { oneCopy } = await import('../src/library/index.mjs')
+  const RECALL = 0x400000 // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: only in the cloud
+  const B = String.fromCharCode(92)
+  const at = (...p) => p.join(B)
+  const drive = 'C:/Users/me/OneDrive'.replaceAll('/', B)
+  const pc = at(drive, 'Música', 'Hi-Fi')
+  const vroot = `${VIRTUAL_ROOT}ABCD1234!s1` + B
+  const local = (rel, attrs = 0, kind = 'audio') => ({ path: at(pc, rel), kind, attrs, root: pc })
+  const remote = (rel, kind = 'audio') => ({ path: vroot + rel, kind, cloud: true, attrs: 0, root: vroot })
+  const files = [
+    local(at('A', 'On PC', '01 x.flac')), local(at('A', 'On PC', '02 y.flac')),
+    local(at('A', 'In cloud', '01 z.flac'), RECALL), local(at('A', 'In cloud', 'cover.jpg'), RECALL, 'image'),
+    local(at('A', 'Half synced', '01 h.flac')),
+    local(at('A', 'artist.jpg'), 0, 'image'), local(at('B', 'Only here', '01 w.flac'))
+  ]
+  const cloud = [
+    remote(at('A', 'On PC', '01 x.flac')), remote(at('A', 'On PC', '02 y.flac')),
+    remote(at('A', 'In cloud', '01 z.flac')), remote(at('A', 'In cloud', 'cover.jpg'), 'image'),
+    remote(at('A', 'Half synced', '01 h.flac')), remote(at('A', 'Half synced', '02 i.flac')),
+    remote(at('A', 'artist.jpg'), 'image'), remote(at('C', 'Only there', '01 v.flac'))
+  ]
+  const folders = [{ id: 'ABCD1234!s1', root: vroot, names: ['Música', 'Hi-Fi'] }]
+  const drives = [{ root: drive, cid: 'abcd1234' }]
+  const names = (out) => out.map((r) => `${r.cloud ? 'cloud' : 'pc'} ${r.path.split(B).slice(-2).join('/')}`).sort()
+  assert.deepEqual(names(oneCopy(files, cloud, folders, drives)), [
+    'cloud A/artist.jpg', 'cloud Half synced/01 h.flac', 'cloud Half synced/02 i.flac', 'cloud In cloud/01 z.flac', 'cloud In cloud/cover.jpg',
+    'cloud Only there/01 v.flac', 'pc Half synced/01 h.flac', 'pc On PC/01 x.flac', 'pc On PC/02 y.flac', 'pc Only here/01 w.flac'
+  ], 'a folder whose tracks differ between the PC and OneDrive keeps both sides: no track is hidden')
+  const both = files.length + cloud.length
+  assert.equal(oneCopy(files, cloud, folders, []).length, both, 'no personal OneDrive on this PC: nothing to merge')
+  assert.equal(oneCopy(files, cloud, folders, [{ root: drive, cid: 'ffff0000' }]).length, both, "another account's OneDrive: both stay")
+  assert.equal(oneCopy(files, cloud, [{ ...folders[0], names: ['Other'] }], drives).length, both, 'another folder: both stay')
 })

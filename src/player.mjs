@@ -303,6 +303,8 @@ export function createHandlers({
     'player.state': () =>
       (stateInFlight ??= call('state')
         .then((raw) => {
+          // A OneDrive queue gets its next links (and fresh ones) while the panel looks.
+          playback.tick?.()
           const result = shapeState(raw)
           // The library's ids of the playing file, when it is in the index (never its path).
           if (result.track) Object.assign(result.track, library.idsForPath(raw.track.fileName))
@@ -401,6 +403,16 @@ export function createHandlers({
     'aimp.open': async () => ({ started: launch() }),
 
     ...library.handlers,
-    ...(onedrive?.handlers ?? {})
+    ...(onedrive?.handlers ?? {}),
+    // Disconnect also forgets B-Side's cloud play queue (its ids and album names).
+    ...(onedrive?.handlers?.['onedrive.disconnect']
+      ? {
+          'onedrive.disconnect': async (input) => {
+            const out = await onedrive.handlers['onedrive.disconnect'](input)
+            await playback.forgetCloud?.().catch(() => {})
+            return out
+          }
+        }
+      : {})
   }
 }

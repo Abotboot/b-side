@@ -59,7 +59,7 @@ Das Logo spielt mit AIMP mit: Die CD dreht sich schillernd unter einem festen Gl
 
 - Windows 10 oder 11
 - [Git](https://git-scm.com/download/win), nur für `install.ps1` (Schritt 2)
-- [Orca](https://github.com/stablyai/orca) 1.4.248 oder neuer
+- [Orca](https://github.com/stablyai/orca) 1.4.276 oder neuer
 - AIMP aus dem Microsoft Store (das Installationsskript holt es für dich, pro Benutzer, ohne Adminrechte)
 
 <a id="install"></a>
@@ -222,13 +222,21 @@ Covern, Künstlerbildern und Songtexten, und spiele es in AIMP ab dem Titel, den
    und seine Alben kommen als Cloud markiert in die Mediathek. Alle 15 Minuten oder mit **Jetzt
    synchronisieren** sucht es nach Änderungen.
 
-**Abspielen.** B-Side gibt AIMP das Album ab dem gewählten Titel bis zum Ende, über OneDrives
-Download-Links: AIMP streamt jeden Titel beim Abspielen und schreibt nichts davon auf die Festplatte,
-und My Clouds wird nicht gebraucht (gemessen im November 2026 mit 324 FLAC-Titeln: Ton nach 2 bis 8 s,
-Weiter in etwa 2 s, die Festplatte unverändert bis auf B-Sides kleine Bilder und Songtexte). AIMP lädt
-die Titel vor dem gewählten nie, daher geht Zurück nicht vor ihn. Ein Link gilt etwa eine Stunde:
-Stoppt eine lange Liste, spiele sie erneut aus B-Side. Spielst du diese Dateien auch aus AIMPs My
-Clouds, erkennt B-Side sie und zeigt Songtext und Künstlerbild.
+**Abspielen.** B-Side gibt AIMP das Album (oder deine Liste) in der Playlist, die es schon nutzt, mit
+den Titeln vor dem gewählten, sodass Zurück zu ihnen führt: Es öffnet ein paar Sekunden seiner
+eigenen Stille (`B-Side.wav`), um eine frische Playlist zu beginnen, fügt die Links hinzu und springt
+zu deinem Titel, solange stummgeschaltet (unter einer Sekunde). AIMP streamt jeden Titel über
+OneDrives Download-Links und schreibt nichts davon auf die Platte, My Clouds ist nicht nötig
+(gemessen im November 2026 mit einer FLAC-Sammlung von 324 Titeln: Ton nach 2 bis 8 s, Weiter in etwa
+2 s, die Platte unverändert bis auf B-Sides kleine Bilder und Songtexte). Ein Link hält etwa eine
+Stunde, darum gibt B-Side AIMP jeweils etwa 40 Minuten Musik und den nächsten Teil, während die
+letzten Titel laufen; nach einer langen Pause erneuert es die Links, und AIMP bleibt an derselben
+Stelle pausiert. Dafür muss B-Side in Orca laufen, und das tut es, solange das Plugin an ist. Spielst
+du diese Dateien auch über AIMPs My Clouds, erkennt B-Side sie und zeigt Songtext und Künstlerbild.
+
+**Schon in einem Bibliotheksordner?** Ist dieser OneDrive-Ordner auch einer deiner Bibliotheksordner
+(die Kopie der OneDrive-App auf diesem PC), zeigt B-Side die Sammlung nur einmal: jedes Album vom PC,
+wenn alle seine Titel auf dem PC sind, sonst aus OneDrive.
 
 **Was B-Side wo aufbewahrt.**
 
@@ -245,7 +253,7 @@ Clouds, erkennt B-Side sie und zeigt Songtext und Künstlerbild.
 
 **Berechtigungen und Widerruf.** *Files.Read* (deine Dateien lesen: B-Side schreibt, verschiebt oder
 löscht nie etwas in deinem OneDrive) und *offline_access* (den Zugriff behalten, ohne jede Stunde zu
-fragen). **Trennen** auf der OneDrive-Seite meldet ab und löscht alles oben Genannte von diesem PC.
+fragen). **Trennen** auf der OneDrive-Seite meldet ab und löscht alles, was B-Side oben aufbewahrt, von diesem PC; die Links, die AIMP in seinen eigenen Playlists gespeichert hat, löscht B-Side nicht, sie funktionieren nach spätestens etwa einer Stunde nicht mehr.
 Um B-Sides Zugriff auch in deinem Microsoft-Konto zu entfernen, öffne
 **account.live.com/consent/Manage**. Nur private Microsoft-Konten.
 
@@ -318,6 +326,35 @@ Willst du das Gerät exklusiv? In AIMP unter **Preferences › Playback › Devi
 *WASAPI Exclusive* wählen. Benachrichtigungen und Anrufe auf diesem Gerät sind dann stumm,
 solange AIMP spielt.
 
+<a id="dj"></a>
+
+## Der DJ für Agenten
+
+Neu in 2.5. Jeder Agent, den du in Orca nutzt (Claude Code, Codex und andere), kann deine Musik
+spielen: bitte ihn, *ein Album aufzulegen*, *eine Playlist mit ruhigen Songs zu machen*, *dieses Album
+ans Ende zu setzen*, *weiterzuspringen*, *leiser zu stellen* oder zu sagen, *was läuft*.
+
+1. **Einstellungen › Plugins › B-Side › Agent skill**: an. B-Side schreibt einen Skill `b-side` nach
+   `~/.claude/skills` und `~/.agents/skills` (nur wo diese Ordner existieren); ausschalten entfernt ihn.
+2. Starte eine neue Agenten-Sitzung und frag.
+
+Der Agent schickt B-Side kleine Anfragen auf diesem PC: `now_playing`, `control` (abspielen, Pause,
+weiter, zurück, stopp, Zufall, Wiederholen), `set_volume`, `search_library`, `play` (ein Album, ein
+Künstler, ein Titel, eine Liste von Titeln in deiner Reihenfolge oder der beste Treffer für einen
+Namen) und `enqueue`. B-Side antwortet nur auf `127.0.0.1:47729`, lehnt Webseiten und andere Hosts
+ab, liest die Bibliothek, ändert aber nie deine Dateien, und hat kein Werkzeug für Konten oder
+Einstellungen. **Agent DJ** aus schließt ihn. Dieselben Werkzeuge gibt es über MCP
+(`contributes.mcpServers`), sobald Orca MCP-Server für Agenten einschaltet.
+
+Aus einem Terminal, ohne Skill:
+
+```powershell
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+```
+
+Die Statusleiste zeigt, was läuft (Klick: Pause oder Wiedergabe), und die Befehlspalette hat
+**B-Side: Play or pause**, **Next track** und **Previous track**.
+
 <a id="how-it-works"></a>
 
 ## So funktioniert es
@@ -387,8 +424,9 @@ Läuft · Mediathek · Suche      Mediathek-Index, Tags,                 Remote 
   PowerShell-Helfer und lädt ihn nie herunter. Und während ein aus der Cloud gestreamter Titel
   läuft, prüft es die Verbindung, indem es eine TCP-Verbindung zu `graph.microsoft.com:443` öffnet
   (und schließt), ohne etwas zu senden, alle 30 s (alle 5 s nach einer fehlgeschlagenen Prüfung).
-  Dateien auf deinem PC brauchen sonst nichts. Es lauscht an keinem Port.
+  Dateien auf deinem PC brauchen sonst nichts. Es lauscht nur auf 127.0.0.1, für den DJ ([Der DJ für Agenten](#dj)).
 - Mit in B-Side verbundenem OneDrive, und nur dann, spricht es auch mit Microsoft: `login.microsoftonline.com` zum Anmelden, `graph.microsoft.com` zum Auflisten der gewählten Ordner (nur lesend) und OneDrives Download-Server für kleine Cover, Künstlerbilder und Songtexte (und den Titel, den AIMP über einen Link spielt). Was es aufbewahrt und wie du widerrufst: [Dein OneDrive verbinden](#onedrive).
+- Mit **Agent skill** an (aus, solange du es nicht einschaltest) schreibt es seine Skill-Datei `SKILL.md` nach `~/.claude/skills/b-side` und `~/.agents/skills/b-side`, nur wo diese Ordner existieren, und löscht sie, wenn du die Einstellung ausschaltest ([Der DJ für Agenten](#dj)).
 
 <a id="limitations"></a>
 
@@ -407,7 +445,7 @@ Läuft · Mediathek · Suche      Mediathek-Index, Tags,                 Remote 
   Cloud-Dateien nicht weiter) und zeigen weder Songtext noch Künstlerbild.
 - Bis zu 16 Musikordner. Nur der lokale Orca-Host.
 - Auf einem PC mit Arbeits- oder Schulkonto kann sich My Clouds mit diesem Konto anmelden: siehe [Arbeits- oder Schul-PC](#work-account).
-- OneDrive verbinden: nur private Microsoft-Konten. In der Cloud geht Zurück nicht vor den gewählten Titel.
+- OneDrive verbinden: nur private Microsoft-Konten. Eine OneDrive-Liste läuft weiter, solange B-Side in Orca läuft; bei geschlossenem Orca spielt AIMP noch etwa 40 Minuten davon.
 
 <a id="troubleshooting"></a>
 

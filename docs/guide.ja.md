@@ -42,7 +42,7 @@
 
 - Windows 10 または 11
 - [Git](https://git-scm.com/download/win)（`install.ps1` を使う手順 2 のときだけ）
-- [Orca](https://github.com/stablyai/orca) 1.4.248 以降
+- [Orca](https://github.com/stablyai/orca) 1.4.276 以降
 - Microsoft Store 版 AIMP（インストーラーがユーザー単位で、管理者権限なしで入れます）
 
 <a id="install"></a>
@@ -156,7 +156,9 @@ Music\
 2. B-Side にコードが表示されます。この PC、スマートフォンなどで **microsoft.com/link** を開き、コードを入力して個人用 Microsoft アカウントでサインインします。B-Side が *ファイルを読み取る* ことと *そのアクセスを維持する* ことの許可を求められたら承諾します。B-Side がパスワードを見ることはありません。
 3. B-Side に戻り **フォルダーを選ぶ**: 音楽フォルダーまで開いてチェックし、**このフォルダーを使う** を押します。B-Side が一覧を作り(数百曲なら数秒)、アルバムがクラウドの印付きでライブラリに入ります。変更は 15 分ごと、または **今すぐ同期** で確認します。
 
-**再生。** B-Side は選んだ曲からアルバムの最後までを OneDrive のダウンロードリンクで AIMP に渡します。AIMP は各曲を再生しながらストリーミングし、その曲をディスクに書き込みません。My Clouds は不要です(2026 年 11 月に FLAC 324 曲で計測: 音が出るまで 2〜8 秒、「次へ」は約 2 秒、ディスクは B-Side の小さな画像と歌詞以外変わらず)。選んだ曲より前の曲は AIMP が読み込まないため、「前へ」でそれより前には戻りません。リンクの有効期間は約 1 時間です。長いリストが止まったら B-Side からもう一度再生してください。これらのファイルを AIMP の My Clouds から再生した場合も、B-Side は認識して歌詞とアーティスト画像を表示します。
+**再生。** B-Side はアルバム（またはあなたのリスト）を、AIMP がすでに使っているプレイリストに、選んだ曲より前の曲も含めて渡すので、「前へ」でそれらに戻れます。まず自前の数秒の無音（`B-Side.wav`）を開いて新しいプレイリストを始め、リンクを追加し、ミュートしたまま（1 秒未満で）選んだ曲まで進みます。AIMP は各曲を OneDrive のダウンロードリンクからストリーミングし、ディスクには何も書き込みません。My Clouds も不要です（2026 年 11 月、324 曲の FLAC コレクションで計測：音が出るまで 2〜8 秒、「次へ」は約 2 秒、B-Side の小さな画像と歌詞以外ディスクは変化なし）。リンクの有効期間は約 1 時間なので、B-Side は一度に約 40 分ぶんの音楽を渡し、最後の曲を再生している間に次の分を追加します。長く一時停止した後はリンクを更新し、AIMP は同じ位置で一時停止したままです。そのためには B-Side が Orca で動いている必要があり、プラグインが有効な間は動いています。AIMP の My Clouds からこれらのファイルを再生した場合も、B-Side は認識して歌詞とアーティスト画像を表示します。
+
+**すでにライブラリフォルダーにある場合：** この OneDrive フォルダーがライブラリフォルダー（この PC 上の OneDrive アプリのコピー）でもあるなら、B-Side はコレクションを一度だけ表示します。アルバムの全曲が PC にあれば PC から、そうでなければ OneDrive から。
 
 **B-Side が保存するものと場所。**
 
@@ -164,7 +166,7 @@ Music\
 - 選んだフォルダー(名前と ID)は B-Side の Orca ストレージに、そのファイル一覧(名前、サイズ、日付、OneDrive の音楽タグ)は `%LOCALAPPDATA%\B-Side\cloud\index.json` に、ダウンロードしたジャケット・アーティスト画像・歌詞は `%LOCALAPPDATA%\B-Side\cloud\files` に保存します。
 - AIMP に渡すプレイリストは `%LOCALAPPDATA%\B-Side\queue` に置き、AIMP が再生した時点(または次回起動時)に削除します。AIMP は自分のプレイリストにアドレスを保存します。ダウンロードリンクは約 1 時間で使えなくなります。
 
-**アクセス許可と取り消し。** *Files.Read*(ファイルの読み取り。B-Side が OneDrive に書き込み・移動・削除をすることはありません)と *offline_access*(1 時間ごとに確認せずアクセスを維持)。OneDrive ページの **接続を解除** でサインアウトし、上記をすべてこの PC から削除します。Microsoft アカウントから B-Side のアクセスも取り消すには **account.live.com/consent/Manage** を開きます。個人用 Microsoft アカウントのみ対応です。
+**アクセス許可と取り消し。** *Files.Read*(ファイルの読み取り。B-Side が OneDrive に書き込み・移動・削除をすることはありません)と *offline_access*(1 時間ごとに確認せずアクセスを維持)。OneDrive ページの **接続を解除** でサインアウトし、B-Side が保持する上記のものをこの PC から削除します。AIMP が自分のプレイリストに保存したリンクは B-Side では削除せず、約 1 時間以内に使えなくなります。Microsoft アカウントから B-Side のアクセスも取り消すには **account.live.com/consent/Manage** を開きます。個人用 Microsoft アカウントのみ対応です。
 
 <a id="my-clouds"></a>
 
@@ -216,6 +218,25 @@ B-Side は音声に一切手を加えません。デコードと再生は AIMP �
 デバイスを AIMP だけで使いたい場合は、AIMP の **設定 › 再生 › デバイス** で *WASAPI Exclusive* を選びます。
 AIMP の再生中、そのデバイスの通知音や通話は聞こえなくなります。
 
+<a id="dj"></a>
+
+## エージェント用 DJ
+
+2.5 の新機能。Orca で使うどのエージェント（Claude Code、Codex など）でも音楽をかけられます。「アルバムをかけて」「ゆっくりした曲でプレイリストを作って」「このアルバムを最後に追加して」「スキップして」「音量を下げて」「今何が流れてる？」と頼んでください。
+
+1. **設定 › Plugins › B-Side › Agent skill** をオンにします。B-Side は `b-side` スキルを `~/.claude/skills` と `~/.agents/skills` に書き込みます（そのフォルダーがある場合のみ）。オフにすると削除します。
+2. エージェントの新しいセッションを始めて頼みます。
+
+エージェントはこの PC 上で B-Side に小さなリクエストを送ります：`now_playing`、`control`（再生、一時停止、次へ、前へ、停止、シャッフル、リピート）、`set_volume`、`search_library`、`play`（アルバム、アーティスト、曲、あなたの順番の曲リスト、または名前に最も合うもの）、`enqueue`。B-Side は `127.0.0.1:47729` でのみ応答し、Web ページや他のホストを拒否し、ライブラリを読むだけでファイルは変更せず、アカウントや設定のツールはありません。**Agent DJ** をオフにすると閉じます。同じツールは、Orca がエージェント向け MCP サーバーを有効にしたときのために MCP（`contributes.mcpServers`）でも提供されます。
+
+スキルなしでターミナルから：
+
+```powershell
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+```
+
+ステータスバーに再生中の曲が表示され（押すと一時停止・再生）、コマンドパレットには **B-Side: Play or pause**、**Next track**、**Previous track** があります。
+
 <a id="how-it-works"></a>
 
 ## しくみ
@@ -250,8 +271,9 @@ Orca パネル ──plugin.request──▶ B-Side ワーカー (Node) ──st
   `https://github.com/icaceresc/b-side/releases/download/v<version>/bside-helper-<x64|arm64>.exe`
   からダウンロードします（GitHub は自社のダウンロード用サーバーから配信します）。送るのはそのリクエストだけです。ダウンロードに失敗したら、後の起動時に、10 分、1 時間、6 時間、1 日と間隔をあけて再試行します。止めるには
   **設定 › Plugins › B-Side › Native helper** をオフにします。B-Side は常に PowerShell 版ヘルパーを使い、ダウンロードしなくなります。また、クラウドからストリーミングした曲の再生中、30 秒ごと（確認に失敗したあとは 5 秒ごと）に `graph.microsoft.com:443` への TCP 接続を開いて閉じ、何も送らずに接続を確認します。
-  PC 上のファイルにはそれ以外何も要りません。どのポートでも待ち受けません。
+  PC 上のファイルにはそれ以外何も要りません。待ち受けるのは 127.0.0.1 上の DJ だけです（[エージェント用 DJ](#dj)）。
 - B-Side で OneDrive に接続したときだけ、Microsoft とも通信します。サインインに `login.microsoftonline.com`、選んだフォルダーの一覧(読み取り専用)に `graph.microsoft.com`、小さなジャケット・アーティスト画像・歌詞(とリンク経由で AIMP が再生する曲)に OneDrive のダウンロードサーバーです。保存するものと取り消し方法: [B-Side で OneDrive に接続する](#onedrive)。
+- **Agent skill** をオンにした場合のみ（既定はオフ）、スキルファイル `SKILL.md` を `~/.claude/skills/b-side` と `~/.agents/skills/b-side` に書き込みます（そのフォルダーがある場合のみ）。設定をオフにすると削除します（[エージェント用 DJ](#dj)）。
 
 <a id="limitations"></a>
 
@@ -264,7 +286,7 @@ Orca パネル ──plugin.request──▶ B-Side ワーカー (Node) ──st
 - My Clouds からストリーミングした曲はライブラリに入らず（AIMP はクラウドのファイル一覧を外部に提供しません）、歌詞もアーティスト画像も表示されません。
 - 音楽フォルダーは 16 個まで。ローカルの Orca ホストのみ対応。
 - 職場や学校のアカウントがある PC では、My Clouds がそのアカウントでサインインすることがあります。[職場・学校の PC](#work-account) を参照してください。
-- OneDrive への接続は個人用 Microsoft アカウントのみ。クラウドでは「前へ」で選んだ曲より前には戻りません。
+- OneDrive への接続は個人用 Microsoft アカウントのみ。OneDrive のリストは B-Side が Orca で動いている間続きます。Orca を閉じると AIMP はあと約 40 分ぶん再生します。
 
 <a id="troubleshooting"></a>
 

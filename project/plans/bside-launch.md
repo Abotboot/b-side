@@ -80,11 +80,25 @@ Phase 1
 - [x] Images regenerated (store, README, hero), README x6 with flags, guide x6, CHANGELOG,
       CONTRIBUTING, issue templates, good first issues #30-#33.
 - [x] Volo material: 3 skins in Orca, 26 s demo MP4 with original audio, frases.md.
-- [ ] Independent review (other family), nothing open.
-- [ ] PR, CI, merge, tag v2.5.0, release with helper assets; catalog lists it.
+- [x] Independent review rounds 1-6 (Codex `gpt-6.2-sol` high, read only, task_24698f8c4856 and
+      follow-ups): 2 blocking and 9 important findings fixed in 6003231, ddff033, 0d8ecac, 215d656,
+      35d3b11, 8d6dc13; CI green on each; 240 tests pass.
+- [ ] Review round 7 findings (8d6dc13, both important): (a) `onOurs` in playCloud aborts when one
+      of B-Side's own links momentarily reports no metadata: accept an entry with no file name and no
+      tags as ours during the steps; (b) a switch after the last Next lets settleOn return success and
+      the rebuild sends seek and pause to the other track: settleOn must fail (aimp_error) when AIMP
+      is on a file that is not ours, and seek/pause only after a fresh check. Then ask the same
+      reviewer (send to the last dispatch of task_17ed4e7b85d4's chain) to verify; nothing open.
+- [ ] PR #34 (open, CI green at 8d6dc13): merge, tag v2.5.0, release with helper assets (pins match: CI step ok); catalog lists it.
 - [ ] Owner's plugin updated to 2.5.0 and opening; Agent skill on for him; DJ verified there.
-- [ ] AIMP left as found (test tabs closed, volume 64, unmuted, closed); dev plugin unloaded;
-      repo only `main`; plan completed.
+- [ ] AIMP left as found: it was closed at the start; backup of AIMP.ini and PLS in scratch/aimp-backup
+      (restore AIMP.ini with Playlist.Storage keeping only Default and Hi-Fi Collection, volume 64,
+      unmuted; test tabs cloud3, mc, My Clouds (2), 5 x B-Side-Cloud dropped); dev plugin
+      local.b-side unloaded and its settings back; the dev-written skill files in ~/.claude/skills/b-side
+      and ~/.agents/skills/b-side removed before the owner's install writes its own; repo only `main`;
+      plan completed.
+- [ ] Report to the coordinator: owner's AIMP was unmuted for under a second once (volume set at 64
+      unmutes AIMP) while taking Volo shots.
 
 Phase 2 (after the announcement)
 

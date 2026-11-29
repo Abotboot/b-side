@@ -83,12 +83,9 @@ Phase 1
 - [x] Independent review rounds 1-6 (Codex `gpt-6.2-sol` high, read only, task_24698f8c4856 and
       follow-ups): 2 blocking and 9 important findings fixed in 6003231, ddff033, 0d8ecac, 215d656,
       35d3b11, 8d6dc13; CI green on each; 240 tests pass.
-- [ ] Review round 7 findings (8d6dc13, both important): (a) `onOurs` in playCloud aborts when one
-      of B-Side's own links momentarily reports no metadata: accept an entry with no file name and no
-      tags as ours during the steps; (b) a switch after the last Next lets settleOn return success and
-      the rebuild sends seek and pause to the other track: settleOn must fail (aimp_error) when AIMP
-      is on a file that is not ours, and seek/pause only after a fresh check. Then ask the same
-      reviewer (send to the last dispatch of task_17ed4e7b85d4's chain) to verify; nothing open.
+- [x] Review rounds 7-10 (same Codex reviewer, read only): 6 important findings fixed in 3d18466,
+      36564d9, a3fc8ee; the reviewer's last answer on a3fc8ee: no blocking or important finding open.
+      241 tests pass; live regression on AIMP (also starting from AIMP closed: 4.3 s, muted).
 - [ ] PR #34 (open, CI green at 8d6dc13): merge, tag v2.5.0, release with helper assets (pins match: CI step ok); catalog lists it.
 - [ ] Owner's plugin updated to 2.5.0 and opening; Agent skill on for him; DJ verified there.
 - [ ] AIMP left as found: it was closed at the start; backup of AIMP.ini and PLS in scratch/aimp-backup

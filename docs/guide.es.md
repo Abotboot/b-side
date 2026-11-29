@@ -348,7 +348,7 @@ cuando Orca active los servidores MCP para agentes.
 Desde una terminal, sin skill:
 
 ```powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
 ```
 
 La barra de estado muestra qué suena (al tocarla pausa o reproduce) y la paleta de comandos tiene

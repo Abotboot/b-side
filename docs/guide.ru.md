@@ -345,7 +345,7 @@ MCP-серверы для агентов.
 Из терминала, без навыка:
 
 ```powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
 ```
 
 В строке состояния видно, что играет (нажатие ставит на паузу или продолжает), а в палитре команд

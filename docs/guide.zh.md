@@ -224,7 +224,7 @@ B-Side 从不碰音频本身：解码和播放都由 AIMP 完成。安装脚本�
 不用技能，直接在终端里：
 
 ```powershell
-Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
 ```
 
 状态栏会显示正在播放的内容（点击可暂停或播放），命令面板里有 **B-Side: Play or pause**、**Next track** 和 **Previous track**。

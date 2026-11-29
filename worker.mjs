@@ -7,6 +7,7 @@
 // it also keeps the worker running, so agents always reach the DJ and a OneDrive queue gets its
 // next links with the panel closed.
 import { createDj, createMcpServer } from './src/agent.mjs'
+import { syncSkill } from './src/agent-skill.mjs'
 import { createAimp } from './src/aimp.mjs'
 import { createOneDrive } from './src/cloud/onedrive.mjs'
 import { redact } from './src/cloud/redact.mjs'
@@ -66,6 +67,21 @@ function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
       return true
     }
   }
+  // The agent skill follows its setting (and the DJ's): written, kept up to date, or removed.
+  let skillOn = null
+  const skill = async () => {
+    let on = false
+    try {
+      on = (await orca.settings?.get?.('agentSkill')) === true && (await enabled())
+    } catch {
+      return
+    }
+    if (on === skillOn) return
+    skillOn = on
+    const changed = await syncSkill(on).catch((error) => (log(`agent skill: ${error.code ?? error.message}`), []))
+    for (const file of changed) log(`agent skill: ${on ? 'wrote' : 'removed'} ${file}`)
+  }
+  void skill()
   const dj = createDj(handlers)
   mcp = createMcpServer({ dj, version: pluginVersion(), enabled, log, ...(port ? { port } : {}) })
   void enabled().then((on) => (on ? mcp.listen() : null))
@@ -100,7 +116,11 @@ function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
     await orca.host.call('statusBar.update', { id: 'now', ...item }).catch(() => {})
   }
   void paint()
-  statusTimer = setInterval(() => void paint(), statusMs)
+  let ticks = 0
+  statusTimer = setInterval(() => {
+    void paint()
+    if (++ticks % 6 === 0) void skill() // a changed setting, within half a minute
+  }, statusMs)
   statusTimer.unref?.()
 }
 

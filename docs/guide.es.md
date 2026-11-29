@@ -62,7 +62,7 @@ El logo acompaña a AIMP: el CD gira, iridiscente, bajo un brillo fijo; el disco
 
 - Windows 10 u 11
 - [Git](https://git-scm.com/download/win), solo para ejecutar `install.ps1` (paso 2)
-- [Orca](https://github.com/stablyai/orca) 1.4.248 o posterior
+- [Orca](https://github.com/stablyai/orca) 1.4.276 o posterior
 - AIMP de Microsoft Store (el instalador lo consigue por ti, por usuario y sin administrador)
 
 <a id="install"></a>
@@ -219,14 +219,22 @@ con portadas, fotos de artista y letras, y reprodúcelo en AIMP desde el tema qu
    pulsa **Usar esta carpeta**. B-Side la lista (segundos para unos cientos de temas) y sus álbumes
    entran a la biblioteca, marcados como nube. Busca cambios cada 15 minutos o al pulsar **Sincronizar**.
 
-**Reproducción.** B-Side le pasa a AIMP el álbum desde el tema que elegiste hasta el final, con los
-enlaces de descarga de OneDrive: AIMP transmite cada tema mientras suena y no escribe nada de él en
-disco, y no hace falta My Clouds (medido en noviembre de 2026 con una colección de 324 temas FLAC:
-suena en 2 a 8 s, Siguiente en unos 2 s, y el disco no cambia salvo las imágenes chicas y letras de
-B-Side). AIMP nunca carga los temas anteriores al elegido, así que Anterior no vuelve antes de él. Un
-enlace sirve por una hora más o menos: si una lista larga se detiene, vuelve a reproducirla desde
-B-Side. Si también reproduces estos archivos desde My Clouds de AIMP, B-Side los reconoce y muestra
-sus letras y la foto del artista.
+**Reproducción.** B-Side le pasa a AIMP el álbum (o tu lista) en la lista que ya usa, con los temas
+anteriores al que elegiste, así que Anterior vuelve a ellos: abre unos segundos de su propio silencio
+(`B-Side.wav`) para empezar una lista nueva, agrega los enlaces y avanza hasta tu tema, en silencio
+mientras tanto (menos de un segundo). AIMP reproduce cada tema en streaming por los enlaces de
+descarga de OneDrive y no escribe nada en el disco, y no hace falta My Clouds (medido en noviembre de
+2026 con una colección FLAC de 324 temas: sonido en 2 a 8 s, Siguiente en unos 2 s, el disco sin
+cambios salvo las imágenes y letras chicas de B-Side). Un enlace dura cerca de una hora, así que
+B-Side le da a AIMP unos 40 minutos de música por vez y la parte siguiente mientras suenan los
+últimos temas; tras una pausa larga renueva los enlaces y AIMP sigue en pausa donde estaba. Para eso
+B-Side tiene que estar funcionando en Orca, y lo está mientras el plugin esté activado. Si también
+reproduces estos archivos desde My Clouds de AIMP, B-Side los reconoce y muestra su letra y la foto
+del artista.
+
+**¿Ya está en una carpeta de la biblioteca?** Si esta carpeta de OneDrive también es una de tus
+carpetas de la biblioteca (la copia de la app de OneDrive en este PC), B-Side muestra la colección
+una sola vez: cada álbum desde el PC cuando todos sus temas están en el PC, si no desde OneDrive.
 
 **Qué guarda B-Side y dónde.**
 
@@ -317,6 +325,35 @@ salida › Formato: 16 bits, 44100 Hz**. Los demás sonidos siguen escuchándose
 elige la entrada *WASAPI Exclusive*. Las notificaciones y llamadas en ese dispositivo quedan en
 silencio mientras suena AIMP.
 
+<a id="dj"></a>
+
+## El DJ para agentes
+
+Nuevo en 2.5. Cualquier agente que uses en Orca (Claude Code, Codex y otros) puede poner tu música:
+pídele que *ponga un álbum*, *arme una lista de temas lentos*, *agregue este álbum al final*, *salte
+el tema*, *baje el volumen* o te diga *qué suena*.
+
+1. **Configuración › Plugins › B-Side › Agent skill**: activado. B-Side escribe una skill `b-side` en
+   `~/.claude/skills` y `~/.agents/skills` (solo donde existen esas carpetas); al desactivarlo la quita.
+2. Abre una sesión nueva de un agente y pídele.
+
+El agente le manda a B-Side pedidos chicos en este PC: `now_playing`, `control` (reproducir, pausa,
+siguiente, anterior, detener, aleatorio, repetir), `set_volume`, `search_library`, `play` (un álbum, un
+artista, un tema, una lista de temas en tu orden o lo que mejor coincida con un nombre) y `enqueue`.
+B-Side solo responde en `127.0.0.1:47729`, rechaza páginas web y otros hosts, lee la biblioteca pero
+nunca cambia tus archivos, y no tiene herramientas para cuentas ni ajustes. Con **Agent DJ**
+desactivado se cierra. Las mismas herramientas se ofrecen por MCP (`contributes.mcpServers`) para
+cuando Orca active los servidores MCP para agentes.
+
+Desde una terminal, sin skill:
+
+```powershell
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+```
+
+La barra de estado muestra qué suena (al tocarla pausa o reproduce) y la paleta de comandos tiene
+**B-Side: Play or pause**, **Next track** y **Previous track**.
+
 <a id="how-it-works"></a>
 
 ## Cómo funciona
@@ -384,8 +421,8 @@ Sonando · Biblioteca · Buscar     índice, etiquetas,                        A
   B-Side › Native helper**: B-Side usa entonces siempre el helper de PowerShell y nunca lo
   descarga. Y mientras suena una canción en streaming desde la nube, comprueba la conexión
   abriendo (y cerrando) una conexión TCP a `graph.microsoft.com:443`, sin enviar nada, cada 30 s
-  (cada 5 s tras una comprobación fallida). Los archivos de tu PC no necesitan nada más. No escucha
-  en ningún puerto.
+  (cada 5 s tras una comprobación fallida). Los archivos de tu PC no necesitan nada más. Solo escucha
+  en 127.0.0.1, para el DJ ([El DJ para agentes](#dj)).
 - Con OneDrive conectado en B-Side, y solo entonces, también habla con Microsoft: `login.microsoftonline.com` para iniciar sesión, `graph.microsoft.com` para listar las carpetas elegidas (solo lectura) y los servidores de descarga de OneDrive para portadas, fotos de artista y letras, que son chicas (y el tema que AIMP reproduce por enlace). Qué guarda y cómo revocarlo: [Conecta tu OneDrive](#onedrive).
 
 <a id="limitations"></a>
@@ -406,7 +443,7 @@ Sonando · Biblioteca · Buscar     índice, etiquetas,                        A
   comparte su lista de archivos en la nube) y no muestran letra ni foto del artista.
 - Hasta 16 carpetas de biblioteca. Solo el host local de Orca.
 - En una PC con una cuenta de trabajo o estudio, My Clouds puede iniciar sesión con esa cuenta: mira [PC de trabajo o estudio](#work-account).
-- Conectar OneDrive: solo cuentas Microsoft personales. En la nube, Anterior no vuelve antes del tema que elegiste.
+- Conectar OneDrive: solo cuentas Microsoft personales. Una lista de OneDrive sigue mientras B-Side funciona en Orca; con Orca cerrado, AIMP toca unos 40 minutos más.
 
 <a id="troubleshooting"></a>
 

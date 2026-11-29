@@ -1,11 +1,11 @@
 <p align="center">
-  <b>English</b> &nbsp;·&nbsp; <a href="README.es.md">Español</a> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="README.zh.md">中文</a> &nbsp;·&nbsp; <a href="README.ru.md">Русский</a>
+  <img src="docs/flags/gb.svg" height="14" alt="United Kingdom flag"> <b>English</b> &nbsp;·&nbsp; <img src="docs/flags/py.svg" height="14" alt="Paraguay flag"> <a href="README.es.md">Español</a> &nbsp;·&nbsp; <img src="docs/flags/de.svg" height="14" alt="Germany flag"> <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <img src="docs/flags/jp.svg" height="14" alt="Japan flag"> <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <img src="docs/flags/cn.svg" height="14" alt="China flag"> <a href="README.zh.md">中文</a> &nbsp;·&nbsp; <img src="docs/flags/ru.svg" height="14" alt="Russia flag"> <a href="README.ru.md">Русский</a>
 </p>
 
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
-<p align="center"><b>Your music library, in Orca's sidebar.</b><br>
-Browse, search and play the music on your Windows PC or in your OneDrive, with synced lyrics and three skins.<br>Plays through AIMP, a free player.</p>
+<p align="center"><b>Your own music, inside Orca.</b><br>
+Listen to your collection on your Windows PC or in your OneDrive from Orca's sidebar, with synced lyrics and three skins, and let any agent be your DJ.<br>AIMP, a free player, does the playing.</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="An editor window with B-Side in its sidebar, playing a demo track with synced lyrics: the CD skin takes the colours of two covers, then Vinyl and Cassette, each with its logo turning">
@@ -31,22 +31,31 @@ or a `.lrc` beside the track.
 
 ### Three skins, and a logo that plays along
 
-CD wears the colours of every cover, Vinyl is leather and old gold, Cassette is an 80s tape deck in
-pixels. Press the logo to pick one; it turns while the music plays and stops when you pause.
+CD wears the colours of every cover on a deep black, Vinyl is leather and quiet gold, Cassette is an 80s tape
+deck in pixels. Press the logo to pick one. The logo plays along: the disc spins, the tonearm lifts when you
+pause, the reels turn only while the music plays.
 
 <p align="center"><img src="docs/readme-skins.webp" width="100%" alt="The same panel in the CD, Vinyl and Cassette skins"></p>
 
 ### Your OneDrive, without downloading it
 
 Connect your personal OneDrive from the panel with a code you approve on Microsoft's page, from any
-device. Its albums join the library with covers, artist pictures and lyrics, searchable at once; only
-the track you play is downloaded, by AIMP. Read only.
+device. Its albums join the library with covers, artist pictures and lyrics, searchable at once, and
+play in AIMP streamed: nothing is written to disk. Read only.
+
+<p align="center"><img src="docs/readme-onedrive.webp" width="100%" alt="Connecting OneDrive with a code, the connected folder, and the library playing a track from OneDrive"></p>
+
+### A DJ any agent can drive
+
+Turn on **Agent skill** in B-Side's settings and ask Claude, Codex or any other agent to *put on that
+album*, *make a playlist of slow songs*, *turn it down* or *what's playing?* It searches, plays, queues,
+skips and sets the volume through B-Side on this PC only, and never changes your files or accounts.
 
 ### Local and private
 
-B-Side only reads your music folders and never changes your files. No account, no tracking: with
-music on your PC, its only network use is a one-time 0.5&nbsp;MB download of its own helper from
-GitHub, checked by SHA-256, and you can turn that off.
+B-Side only reads your music folders and never changes your files. No account, no tracking. Its
+network use: a one-time 0.5&nbsp;MB download of its own helper from GitHub (checked by SHA-256, can be
+turned off), OneDrive only if you connect it, and the agents' DJ on 127.0.0.1 only.
 [What it reads, writes and downloads](docs/guide.md#privacy).
 
 ## Install
@@ -60,7 +69,7 @@ orca plugin install icaceresc/b-side
 Orca lists what B-Side may do and prints the same command with `--approve <code>`: run it. Then open
 **B-Side** in the right sidebar and pick your music folders.
 
-**Needs** Windows 10 or 11, [Orca](https://github.com/stablyai/orca) 1.4.248 or later and
+**Needs** Windows 10 or 11, [Orca](https://github.com/stablyai/orca) 1.4.276 or later and
 [AIMP from the Microsoft Store](https://apps.microsoft.com/detail/9PCLLLH15SMT) (free). New to AIMP? `install.ps1` sets it up for you:
 [Install in detail](docs/guide.md#install).
 
@@ -73,9 +82,12 @@ Orca lists what B-Side may do and prints the same command with `--approve <code>
 [Update](docs/guide.md#update) ·
 [Your music in the cloud](docs/guide.md#two-ways-to-use-it) ·
 [Connect your OneDrive](docs/guide.md#onedrive) ·
+[The DJ for agents](docs/guide.md#dj) ·
 [How it works](docs/guide.md#how-it-works) ·
 [Check the helper](docs/guide.md#verify-helper) ·
 [Develop](docs/guide.md#develop)
+
+Open source (MIT): ideas and help are welcome, see [how to contribute](CONTRIBUTING.md).
 
 ---
 

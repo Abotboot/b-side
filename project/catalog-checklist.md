@@ -61,3 +61,13 @@ Sources:
 2. `git ls-files` has no binary (the CI checks it).
 3. After the tag's CI run: release assets (`bside-helper-*.exe`, `SHA256SUMS`) equal the pins.
 4. After the catalog's next run (about every 30 minutes): `status.json` and the orca.dev page.
+
+## 2.5.0 recheck (2026-11-28)
+
+| Change | Criterion | B-Side |
+|---|---|---|
+| `contributes.mcpServers` (`http://127.0.0.1:47729/mcp`), `statusBarItems`, worker `commands` | Manifest valid; `engines.orca` covers every field | `orca plugin validate .` ok; `engines.orca` `>=1.4.276` (the first release that reads `mcpServers`) |
+| The worker listens on 127.0.0.1:47729 (the agents' DJ) | Safe code; no data collection | loopback only; requests with an `Origin` (web pages) or another `Host` (DNS rebinding) are refused; tools are read only on the music and have nothing for accounts or settings; setting `agentAccess` turns it off; tested (`test/agent.test.mjs`) |
+| Setting `agentSkill` (off by default) writes `~/.claude/skills/b-side/SKILL.md` and `~/.agents/skills/b-side/SKILL.md` | Nothing that harms files; says what it does | only where those folders exist, only over a file it wrote (marker line), removed when turned off; the setting's description says where it writes |
+| Status bar item keeps the worker running | Light in resources | measured (plan `bside-launch.md`): worker about 0.1 % of a core and 65 MB private at rest |
+| Fifth screenshot `docs/shot-onedrive.webp` (1600x1000, 96 KB) | at most 6, 1536 KB each | five; size budget ok |

@@ -133,3 +133,56 @@ test('the HTTP server: 127.0.0.1 only, no web pages, other hosts or a turned-off
     await real.close()
   }
 })
+
+test('the plain /dj/<tool> route the skill teaches, with the same guard', async () => {
+  const probe = createMcpServer({ dj: createDj(fakeHandlers().handlers), port: 0 })
+  await new Promise((r) => probe.server.listen(0, '127.0.0.1', r))
+  const port = probe.server.address().port
+  await probe.close()
+  const srv = createMcpServer({ dj: createDj(fakeHandlers().handlers), port })
+  await srv.listen()
+  const at = (path, body, headers = {}) =>
+    new Promise((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path, method: 'POST', headers: { 'Content-Type': 'application/json', ...headers } }, (res) => {
+        const chunks = []
+        res.on('data', (c) => chunks.push(c))
+        res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null') }))
+      })
+      req.on('error', reject)
+      req.end(body)
+    })
+  try {
+    const now = await at('/dj/now_playing', '')
+    assert.equal(now.status, 200)
+    assert.match(now.body.text, /Golden Hour Static/)
+    assert.equal((await at('/dj/play', JSON.stringify({}))).status, 400)
+    assert.equal((await at('/dj/play', JSON.stringify({ query: 'zzz' }))).status, 404)
+    assert.equal((await at('/dj/format_disk', '{}')).status, 404, 'only the tools')
+    assert.equal((await at('/dj/now_playing', '{}', { Origin: 'http://localhost:3000' })).status, 403)
+  } finally {
+    await srv.close()
+  }
+})
+
+test('the agent skill is written only where the agent lives, kept up to date, and removed only if ours', async () => {
+  const { mkdtemp, mkdir, readFile, writeFile, readdir } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const { syncSkill, MARKER } = await import('../src/agent-skill.mjs')
+  const home = await mkdtemp(join(tmpdir(), 'bside-skill-'))
+  await mkdir(join(home, '.claude'))
+  const wrote = await syncSkill(true, { home, port: 4711 })
+  assert.deepEqual(wrote, [join(home, '.claude', 'skills', 'b-side', 'SKILL.md')], 'no ~/.agents here: nothing written there')
+  const text = await readFile(wrote[0], 'utf8')
+  assert.match(text, /^---\nname: b-side\n/)
+  assert.ok(text.includes(MARKER))
+  assert.match(text, /http:\/\/127\.0\.0\.1:4711\/dj\/play/)
+  assert.deepEqual(await syncSkill(true, { home, port: 4711 }), [], 'unchanged: not rewritten')
+  // Someone else's skill of that name stays as it is.
+  await mkdir(join(home, '.agents', 'skills', 'b-side'), { recursive: true })
+  await writeFile(join(home, '.agents', 'skills', 'b-side', 'SKILL.md'), 'mine')
+  assert.deepEqual(await syncSkill(true, { home, port: 4711 }), [])
+  assert.deepEqual(await syncSkill(false, { home }), [join(home, '.claude', 'skills', 'b-side', 'SKILL.md')])
+  assert.deepEqual(await readdir(join(home, '.claude', 'skills')), [], 'its folder goes too')
+  assert.equal(await readFile(join(home, '.agents', 'skills', 'b-side', 'SKILL.md'), 'utf8'), 'mine')
+})

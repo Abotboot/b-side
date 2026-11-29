@@ -7,15 +7,20 @@
 //
 // It listens on 127.0.0.1 only, at the port the manifest names, and answers only requests whose
 // Host is that address (no DNS rebinding) and that carry no Origin (a web page always sends one).
-// The setting `agentAccess` turns it off.
+// The setting `agentAccess` turns it off. Orca 1.4.280 keeps MCP servers behind a switch that is off
+// until the feature ships, so the same tools also answer plain POSTs at /dj/<tool>, which the agent
+// skill teaches (src/agent-skill.mjs).
 import { createServer } from 'node:http'
 
 export const MCP_PORT = 47729
 export const MCP_PATH = '/mcp'
+export const DJ_PATH = '/dj/' // the same tools as plain POSTs, for the agent skill (src/agent-skill.mjs)
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const MAX_BODY = 256 * 1024
 const MAX_RESULTS = 25
 const MAX_QUEUE = 500
+const SETTLE_MS = 2500 // at most, for AIMP to show a control's effect
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function codedError(code, message) {
   const error = new Error(message)
@@ -149,7 +154,19 @@ export function createDj(handlers) {
     const map = { play: ['play'], pause: ['pause'], toggle: ['playPause'], next: ['next'], previous: ['previous'], stop: ['stop'], shuffle_on: ['shuffle', { on: true }], shuffle_off: ['shuffle', { on: false }], repeat_on: ['repeat', { on: true }], repeat_off: ['repeat', { on: false }] }
     const m = map[action]
     if (!m) throw codedError('invalid', 'action must be one of ' + Object.keys(map).join(', '))
+    const before = await ask('player.state').catch(() => null)
     await ask('player.command', { command: m[0], args: m[1] ?? {} })
+    // AIMP takes a moment to switch tracks or states: answer with what it does once it did it.
+    const done = (s) => {
+      if (!s?.running) return true
+      if (action === 'pause') return s.state !== 'playing'
+      if (action === 'play') return s.state === 'playing'
+      if (action === 'stop') return s.state === 'stopped'
+      if (action === 'toggle') return s.state !== before?.state
+      if (action === 'next' || action === 'previous') return (s.track?.key ?? null) !== (before?.track?.key ?? null) || s.positionMs < (before?.positionMs ?? 0) - 1000
+      return true
+    }
+    for (let waited = 0; waited < SETTLE_MS && !done(await ask('player.state').catch(() => null)); waited += 150) await sleep(150)
     return nowPlaying()
   }
 
@@ -298,8 +315,10 @@ export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = 
   const server = createServer(async (req, res) => {
     try {
       if (!hosts.has(String(req.headers.host ?? '').toLowerCase()) || req.headers.origin !== undefined) return send(res, 403, { error: 'forbidden' })
-      if (new URL(req.url ?? '/', 'http://x').pathname !== MCP_PATH) return send(res, 404, { error: 'not found' })
-      if (req.method === 'DELETE') return send(res, 204)
+      const path = new URL(req.url ?? '/', 'http://x').pathname
+      const tool = path.startsWith(DJ_PATH) ? path.slice(DJ_PATH.length) : null
+      if (path !== MCP_PATH && !(tool && TOOLS.some((t) => t.name === tool))) return send(res, 404, { error: 'not found' })
+      if (req.method === 'DELETE' && !tool) return send(res, 204)
       if (req.method !== 'POST') return send(res, 405, { error: 'POST only' }, { Allow: 'POST' })
       if (!(await enabled())) return send(res, 403, { jsonrpc: '2.0', id: null, error: { code: -32001, message: "Agent access is off in B-Side's settings" } })
       if (!/application\/json/i.test(String(req.headers['content-type'] ?? ''))) return send(res, 415, { error: 'application/json only' })
@@ -312,9 +331,19 @@ export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = 
       }
       let body
       try {
-        body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8') || (tool ? '{}' : ''))
       } catch {
         return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } })
+      }
+      // The plain route the agent skill uses: POST /dj/<tool> with the tool's arguments.
+      if (tool) {
+        try {
+          const out = await dj.call(tool, body)
+          return send(res, 200, out)
+        } catch (error) {
+          if (!['invalid', 'not_found', 'aimp_closed'].includes(error.code)) log(`agent: ${tool}: ${error.code ?? 'error'} ${error.message}`)
+          return send(res, error.code === 'invalid' ? 400 : error.code === 'not_found' ? 404 : 409, { error: { code: error.code ?? 'error', message: error.code === 'aimp_closed' ? 'AIMP is not running' : error.message } })
+        }
       }
       const many = Array.isArray(body)
       const out = (await Promise.all((many ? body.slice(0, 32) : [body]).map((m) => answer(dj, m, { version, log })))).filter(Boolean)

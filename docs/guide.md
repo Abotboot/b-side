@@ -60,7 +60,7 @@ The logo plays along with AIMP: the CD turns, iridescent, under a fixed glint; t
 
 - Windows 10 or 11
 - [Git](https://git-scm.com/download/win), only to run `install.ps1` (step 2)
-- [Orca](https://github.com/stablyai/orca) 1.4.248 or later
+- [Orca](https://github.com/stablyai/orca) 1.4.276 or later
 - AIMP from the Microsoft Store (the installer gets it for you, per user, no admin)
 
 <a id="install"></a>
@@ -214,13 +214,21 @@ pictures and lyrics, and play it in AIMP from the track you pick.
    first bytes of the file, never the audio: a few minutes for a few hundred tracks, once; the
    genres fill in as it goes. It looks for changes every 15 minutes, or when you press **Sync now**.
 
-**Playing.** B-Side hands AIMP the album from the track you chose to its end, through OneDrive's
-download links: AIMP streams each track as it plays and writes nothing of it to disk, and My Clouds
-is not needed (measured in November 2026 on a 324-track FLAC collection: sound in 2 to 8 s, Next in
-about 2 s, disk unchanged but for B-Side's small images and lyrics). AIMP never loads the tracks
-before the one you chose, so Previous does not go back past it. A link works for about an hour: if a
-long list stops, play it again from B-Side. If you also play these files from AIMP's My Clouds,
-B-Side recognises them and shows their lyrics and artist picture.
+**Playing.** B-Side hands AIMP the album (or your list) in the playlist it already uses, with the
+tracks before the one you chose, so Previous goes back to them: it opens a few seconds of its own
+silence (`B-Side.wav`) to start a fresh playlist, adds the links and steps to your track, muted
+meanwhile (under a second). AIMP streams each track through OneDrive's download links and writes
+nothing of it to disk, and My Clouds is not needed (measured in November 2026 on a 324-track FLAC
+collection: sound in 2 to 8 s, Next in about 2 s, disk unchanged but for B-Side's small images and
+lyrics). A link works for about an hour, so B-Side gives AIMP about 40 minutes of music at a time and
+the next part while the last tracks play; after a long pause it renews the links and AIMP stays
+paused where it was. That needs B-Side running in Orca, which it is while the plugin is on. If you
+also play these files from AIMP's My Clouds, B-Side recognises them and shows their lyrics and
+artist picture.
+
+**Already in a library folder?** If this OneDrive folder is also one of your library folders (the
+OneDrive app's copy on this PC), B-Side lists the collection once: each album from the PC when all
+its tracks are on the PC, otherwise from OneDrive.
 
 **What B-Side keeps, and where.**
 
@@ -304,6 +312,34 @@ sounds keep playing alongside the music.
 Want the device all to yourself? In AIMP, **Preferences › Playback › Device**: pick the
 *WASAPI Exclusive* entry. Notifications and calls on that device go silent while AIMP plays.
 
+<a id="dj"></a>
+
+## The DJ for agents
+
+New in 2.5. Any agent you run in Orca (Claude Code, Codex and others) can play your music: ask it to
+*put on an album*, *make a playlist of slow songs*, *add this album at the end*, *skip*, *turn it
+down* or *what's playing?*
+
+1. **Settings › Plugins › B-Side › Agent skill**: on. B-Side writes a `b-side` skill into
+   `~/.claude/skills` and `~/.agents/skills` (only where those folders exist); turning it off removes it.
+2. Start a new agent session and ask.
+
+The agent sends B-Side small requests on this PC: `now_playing`, `control` (play, pause, next,
+previous, stop, shuffle, repeat), `set_volume`, `search_library`, `play` (an album, an artist, a track,
+a list of tracks in your order, or the best match for a name) and `enqueue`. B-Side answers only on
+`127.0.0.1:47729`, refuses web pages and other hosts, reads the library but never changes your files,
+and has no tool for accounts or settings. **Agent DJ** off closes it. The same tools are offered over
+MCP (`contributes.mcpServers`) for when Orca turns on MCP servers for agents.
+
+From a terminal, without a skill:
+
+```powershell
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+```
+
+The status bar shows what plays (press it to pause or play), and the command palette has **B-Side:
+Play or pause**, **Next track** and **Previous track**.
+
 <a id="how-it-works"></a>
 
 ## How it works
@@ -367,7 +403,7 @@ Playing · Library · Search             library index, tags,                   
   uses the PowerShell helper and never downloads it. And while a track streamed from the cloud is
   playing, it checks the connection by opening (and closing) a TCP connection to
   `graph.microsoft.com:443`, sending nothing, every 30 s (every 5 s after a failed check). Files
-  on your PC need nothing else. It listens on no port.
+  on your PC need nothing else. It listens only on 127.0.0.1, for the DJ ([The DJ for agents](#dj)).
 - With OneDrive connected in B-Side, and only then, it also talks to Microsoft: `login.microsoftonline.com` to sign in, `graph.microsoft.com` to list the chosen folders (read only), and OneDrive's download servers for small covers, artist pictures and lyrics, the first bytes of each track (its tags), and the track AIMP plays through a link. What it keeps and how to revoke it: [Connect your OneDrive](#onedrive).
 
 <a id="limitations"></a>
@@ -385,7 +421,7 @@ Playing · Library · Search             library index, tags,                   
   files), and show no lyrics or artist picture.
 - Up to 16 library folders. Local Orca host only.
 - On a PC with a work or school account, My Clouds may sign in with that account: see [Work or school PC](#work-account).
-- Connect OneDrive: personal Microsoft accounts only. In the cloud, Previous does not go back before the track you chose.
+- Connect OneDrive: personal Microsoft accounts only. A OneDrive list keeps going while B-Side runs in Orca; with Orca closed, AIMP plays about 40 more minutes of it.
 
 <a id="troubleshooting"></a>
 
@@ -490,5 +526,5 @@ it when the panel changes.
 - B-Side: [MIT License](../LICENSE).
 - [AIMP](https://www.aimp.ru) by Artem Izmaylov and My Clouds are separate products, not
   included. This is an independent project, not an official AIMP or Orca project.
-- Flag icons: [lipis/flag-icons](https://github.com/lipis/flag-icons), [MIT License](../panel/flags/LICENSE).
+- Flag icons: [lipis/flag-icons](https://github.com/lipis/flag-icons), [MIT License](../panel/flags/LICENSE) (the README uses the same flags with a hairline border, docs/flags/).
 - Fonts of the skins: [Manrope](https://github.com/sharanda/manrope), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant), [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), [Press Start 2P](https://github.com/codeman38/PressStart2P) and [VT323](https://github.com/phoikoi/VT323), [SIL Open Font License 1.1](../panel/fonts/), embedded in the plugin.

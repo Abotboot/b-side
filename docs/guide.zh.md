@@ -40,7 +40,7 @@
 
 - Windows 10 或 11
 - [Git](https://git-scm.com/download/win)（仅在第 2 步运行 `install.ps1` 时需要）
-- [Orca](https://github.com/stablyai/orca) 1.4.248 或更高版本
+- [Orca](https://github.com/stablyai/orca) 1.4.276 或更高版本
 - Microsoft Store 版 AIMP（安装脚本会为你按用户安装，无需管理员权限）
 
 <a id="install"></a>
@@ -153,7 +153,9 @@ Music\
 2. B-Side 显示一个代码。在这台电脑、手机或其他设备上打开 **microsoft.com/link**，输入代码并用个人 Microsoft 账户登录。Microsoft 会询问是否允许 B-Side *读取你的文件* 并 *保持此访问权限*：点击接受。B-Side 从不接触你的密码。
 3. 回到 B-Side，**选择文件夹**：打开 OneDrive 直到音乐文件夹，勾选它并按 **使用此文件夹**。B-Side 会列出其内容(几百首只需几秒)，专辑以云标记加入音乐库。每 15 分钟或按 **立即同步** 时检查更改。
 
-**播放。** B-Side 通过 OneDrive 的下载链接，把专辑从你选的曲目到结尾交给 AIMP：AIMP 边播放边流式传输每首曲目，不会把它写入磁盘，也不需要 My Clouds(2026 年 11 月用 324 首 FLAC 曲目测得：2 到 8 秒出声，"下一首"约 2 秒，除 B-Side 的小图片和歌词外磁盘没有变化)。AIMP 不会加载所选曲目之前的曲目，因此"上一首"不会回到它之前。链接有效期约一小时：如果较长的列表停止了，请从 B-Side 重新播放。如果你也从 AIMP 的 My Clouds 播放这些文件，B-Side 会识别它们并显示歌词和艺人图片。
+**播放。** B-Side 把专辑（或你的列表）放进 AIMP 正在使用的播放列表，连同你所选曲目之前的曲目，因此"上一首"可以回到它们：它先打开自己几秒钟的静音文件（`B-Side.wav`）开始一个新列表，加入链接，并在静音状态下（不到一秒）跳到你选的曲目。AIMP 通过 OneDrive 的下载链接串流每首歌，不往磁盘写入任何内容，也不需要 My Clouds（2026 年 11 月在 324 首 FLAC 的收藏上测得：2 到 8 秒出声，"下一首"约 2 秒，除 B-Side 的小图片和歌词外磁盘不变）。一个链接大约有效一小时，所以 B-Side 每次交给 AIMP 约 40 分钟的音乐，并在播放最后几首时追加下一部分；长时间暂停后它会更新链接，AIMP 仍停在原处。这需要 B-Side 在 Orca 中运行，插件启用期间它一直在运行。如果你也从 AIMP 的 My Clouds 播放这些文件，B-Side 会识别它们并显示歌词和艺人照片。
+
+**已经在音乐库文件夹里？** 如果这个 OneDrive 文件夹同时也是你的音乐库文件夹之一（这台电脑上 OneDrive 应用的副本），B-Side 只显示一次这个收藏：专辑的所有曲目都在电脑上时从电脑读取，否则从 OneDrive。
 
 **B-Side 保存什么，保存在哪里。**
 
@@ -208,6 +210,25 @@ B-Side 从不碰音频本身：解码和播放都由 AIMP 完成。安装脚本�
 
 想让 AIMP 独占设备？在 AIMP 的 **首选项 › 播放 › 设备** 中选择 *WASAPI Exclusive*。AIMP 播放时，该设备上的通知和通话将没有声音。
 
+<a id="dj"></a>
+
+## 智能体 DJ
+
+2.5 新增。你在 Orca 中使用的任何智能体（Claude Code、Codex 等）都能播放你的音乐：让它*放一张专辑*、*做一个慢歌歌单*、*把这张专辑加到最后*、*切到下一首*、*调小音量*，或者问*正在放什么*。
+
+1. **设置 › Plugins › B-Side › Agent skill**：打开。B-Side 会把 `b-side` 技能写入 `~/.claude/skills` 和 `~/.agents/skills`（仅在这些文件夹存在时）；关闭后会删除。
+2. 开启一个新的智能体会话并提出请求。
+
+智能体在这台电脑上向 B-Side 发送小请求：`now_playing`、`control`（播放、暂停、下一首、上一首、停止、随机、重复）、`set_volume`、`search_library`、`play`（一张专辑、一位艺人、一首歌、按你顺序的歌曲列表，或与名称最匹配的结果）和 `enqueue`。B-Side 只在 `127.0.0.1:47729` 上应答，拒绝网页和其他主机，只读取音乐库、从不改动你的文件，也没有任何账号或设置相关的工具。关闭 **Agent DJ** 即可关停。同样的工具也通过 MCP（`contributes.mcpServers`）提供，供 Orca 为智能体开启 MCP 服务器时使用。
+
+不用技能，直接在终端里：
+
+```powershell
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://127.0.0.1:47729/dj/play' -Body '{"query":"Chrome Coastline"}'
+```
+
+状态栏会显示正在播放的内容（点击可暂停或播放），命令面板里有 **B-Side: Play or pause**、**Next track** 和 **Previous track**。
+
 <a id="how-it-works"></a>
 
 ## 工作原理
@@ -242,7 +263,7 @@ Orca 面板 ──plugin.request──▶ B-Side worker (Node) ──stdin/stdou
 - 只在两件事上使用网络。每个版本一次，通过 HTTPS 从
   `https://github.com/icaceresc/b-side/releases/download/v<version>/bside-helper-<x64|arm64>.exe`
   下载它的原生辅助程序（约 0.5 MB；GitHub 从它自己的下载服务器提供），除了这个请求不发送任何内容；下载失败时，会在之后的某次启动时重试，依次等待 10 分钟、1 小时、6 小时和一天。要关闭它，在 **设置 › Plugins › B-Side ›
-  Native helper** 中关掉：B-Side 就会一直使用 PowerShell 辅助程序，从不下载。另外，播放从云端串流的歌曲时，每 30 秒（检查失败后每 5 秒）打开并关闭一次到 `graph.microsoft.com:443` 的 TCP 连接来检查联网，不发送任何内容。电脑上的文件不需要别的。不监听任何端口。
+  Native helper** 中关掉：B-Side 就会一直使用 PowerShell 辅助程序，从不下载。另外，播放从云端串流的歌曲时，每 30 秒（检查失败后每 5 秒）打开并关闭一次到 `graph.microsoft.com:443` 的 TCP 连接来检查联网，不发送任何内容。电脑上的文件不需要别的。只在 127.0.0.1 上为 DJ 监听（[智能体 DJ](#dj)）。
 - 仅当在 B-Side 中连接了 OneDrive 时，它还会与 Microsoft 通信：用 `login.microsoftonline.com` 登录，用 `graph.microsoft.com` 列出所选文件夹(只读)，用 OneDrive 的下载服务器获取小巧的封面、艺人图片和歌词(以及 AIMP 通过链接播放的曲目)。保存的内容和撤销方法：[在 B-Side 中连接 OneDrive](#onedrive)。
 
 <a id="limitations"></a>
@@ -257,7 +278,7 @@ Orca 面板 ──plugin.request──▶ B-Side worker (Node) ──stdin/stdou
 - 从私有云串流的歌曲不在音乐库中（AIMP 不对外提供它的云端文件列表），也不显示歌词和艺术家图片。
 - 最多 16 个音乐文件夹。仅支持本机的 Orca。
 - 在有工作或学校账户的电脑上，私有云可能会用该账户登录：参见[工作或学校电脑](#work-account)。
-- 连接 OneDrive 仅支持个人 Microsoft 账户。在云端，"上一首"不会回到所选曲目之前。
+- 连接 OneDrive 仅支持个人 Microsoft 账户。OneDrive 列表在 B-Side 于 Orca 中运行时会持续播放；关闭 Orca 后，AIMP 还会再播放约 40 分钟。
 
 <a id="troubleshooting"></a>
 

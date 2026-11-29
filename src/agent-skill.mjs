@@ -1,0 +1,98 @@
+// The agent skill: a SKILL.md that teaches coding agents (Claude Code, Codex and others that read
+// ~/.agents/skills) to use B-Side's DJ at http://127.0.0.1:<port>/dj/<tool> (src/agent.mjs). Written
+// only while the `agentSkill` setting is on, only where the agent's own folder already exists
+// (~/.claude, ~/.agents), and only over a file B-Side wrote itself (MARKER); turning the setting off
+// removes those files and nothing else.
+import { mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { DJ_PATH, MCP_PORT } from './agent.mjs'
+
+export const SKILL_NAME = 'b-side'
+export const MARKER = '<!-- Written by the B-Side plugin for Orca; it removes this file when its "Agent skill" setting is off. -->'
+
+export function skillTargets(home = homedir()) {
+  return [join(home, '.claude'), join(home, '.agents')].map((root) => ({ root, file: join(root, 'skills', SKILL_NAME, 'SKILL.md') }))
+}
+
+export function skillText(port = MCP_PORT) {
+  const base = `http://127.0.0.1:${port}${DJ_PATH}`
+  return `---
+name: ${SKILL_NAME}
+description: Play and control the person's own music library through the B-Side plugin for Orca (AIMP on Windows) - what is playing, play, pause, next, previous, volume, search their artists, albums and tracks, play an album, an artist, a track or a playlist you build, and queue tracks. Use when the person asks for music, a song, an album, a playlist, "what's playing", to pause or skip, or to change the volume.
+---
+
+${MARKER}
+
+# B-Side: the person's music, from the terminal
+
+B-Side plays the person's own collection (their PC folders and OneDrive) in AIMP. Each action is a
+POST of JSON to \`${base}<tool>\` on this computer (127.0.0.1 only). The answer is JSON:
+\`text\` (say it to the person) and \`data\`. Errors come as \`{ "error": { "code", "message" } }\`.
+
+PowerShell:
+
+\`\`\`powershell
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri '${base}now_playing' -Body '{}'
+Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri '${base}play' -Body '{"query":"Chrome Coastline"}'
+\`\`\`
+
+curl (Git Bash, macOS-style shells):
+
+\`\`\`sh
+curl -s -X POST -H 'Content-Type: application/json' -d '{"query":"coast"}' ${base}search_library
+\`\`\`
+
+## Tools
+
+| Tool | Body | Does |
+|---|---|---|
+| \`now_playing\` | \`{}\` | title, artist, album, playing or paused, position, volume |
+| \`control\` | \`{"action":"pause"}\` | \`play\`, \`pause\`, \`toggle\`, \`next\`, \`previous\`, \`stop\`, \`shuffle_on\`, \`shuffle_off\`, \`repeat_on\`, \`repeat_off\` |
+| \`set_volume\` | \`{"level":40}\` or \`{"change":-10}\` | volume 0 to 100 (raising it unmutes) |
+| \`search_library\` | \`{"query":"rio","limit":10}\` | artists, albums and tracks with their ids; accents and case do not matter |
+| \`play\` | one of \`{"albumId":"..."}\` (+ \`"trackId"\`), \`{"artistId":"..."}\`, \`{"trackIds":["...","..."]}\`, \`{"query":"...","kind":"album"}\` | replaces what plays |
+| \`enqueue\` | \`{"trackIds":[...],"mode":"next"}\` or \`{"albumId":"...","mode":"end"}\` | adds after the playing track or at the end |
+
+## How to work
+
+- To make a playlist: \`search_library\` for the tracks you want, then \`play\` with their \`trackIds\` in order.
+- Prefer ids from \`search_library\` over \`query\` when the name is ambiguous; say what you chose.
+- Never raise the volume beyond what the person asked. Do not poll or loop: a request needs one call,
+  or a search and then a play or enqueue.
+- If the connection is refused, B-Side is not running in Orca or its "Agent DJ" setting is off: tell
+  the person. B-Side never changes their files or accounts, and you should not try other ways in.
+`
+}
+
+const ours = async (file) => {
+  try {
+    return (await readFile(file, 'utf8')).includes(MARKER)
+  } catch (error) {
+    return error.code === 'ENOENT' ? null : false // null: no file
+  }
+}
+
+/** Writes or removes the skill to match `on`. Returns the files it wrote or removed. */
+export async function syncSkill(on, { home = homedir(), port = MCP_PORT, fs = { mkdir, readFile, rm, rmdir, stat, writeFile } } = {}) {
+  const changed = []
+  const text = skillText(port)
+  for (const { root, file } of skillTargets(home)) {
+    const mine = await ours(file)
+    if (on) {
+      if (mine === false) continue // someone else's skill of that name: left alone
+      const exists = await fs.readFile(file, 'utf8').catch(() => null)
+      if (exists === text) continue
+      const hasRoot = await fs.stat(root).then((st) => st.isDirectory(), () => false)
+      if (!hasRoot) continue // that agent is not installed here
+      await fs.mkdir(join(root, 'skills', SKILL_NAME), { recursive: true })
+      await fs.writeFile(file, text, 'utf8')
+      changed.push(file)
+    } else if (mine === true) {
+      await fs.rm(file, { force: true })
+      await fs.rmdir(join(root, 'skills', SKILL_NAME)).catch(() => {}) // only when empty
+      changed.push(file)
+    }
+  }
+  return changed
+}

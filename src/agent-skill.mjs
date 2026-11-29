@@ -1,11 +1,13 @@
 // The agent skill: a SKILL.md that teaches coding agents (Claude Code, Codex and others that read
 // ~/.agents/skills) to use B-Side's DJ at http://127.0.0.1:<port>/dj/<tool> (src/agent.mjs). Written
 // only while the `agentSkill` setting is on, only where the agent's own folder already exists
-// (~/.claude, ~/.agents), and only over a file B-Side wrote itself (MARKER); turning the setting off
-// removes those files and nothing else.
-import { mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises'
+// (~/.claude, ~/.agents), never through a link or junction, and only over a file whose text is one
+// B-Side wrote (the current text or PAST_SKILLS); turning the setting off removes those files and
+// nothing else. MARKER tells a person reading the file where it comes from.
+import { createHash } from 'node:crypto'
+import { lstat, mkdir, readFile, realpath, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { DJ_PATH, MCP_PORT } from './agent.mjs'
 
 export const SKILL_NAME = 'b-side'
@@ -65,32 +67,39 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"query":"coast"}' ${bas
 `
 }
 
-const ours = async (file) => {
-  try {
-    return (await readFile(file, 'utf8')).includes(MARKER)
-  } catch (error) {
-    return error.code === 'ENOENT' ? null : false // null: no file
-  }
-}
+const sha = (text) => createHash('sha256').update(text).digest('hex')
+// Every SKILL.md text a released B-Side wrote, by SHA-256: only those are B-Side's to replace or
+// remove. Add the hash of the old text whenever skillText() changes.
+export const PAST_SKILLS = new Set([])
+const isOurs = (text, port) => text === skillText(port) || PAST_SKILLS.has(sha(text))
+
+// Whether `path` is a link (a symbolic link or, on Windows, a junction), which could send a write
+// or a removal somewhere else.
+const isLink = (fs, path) => fs.lstat(path).then((st) => st.isSymbolicLink(), () => false)
 
 /** Writes or removes the skill to match `on`. Returns the files it wrote or removed. */
-export async function syncSkill(on, { home = homedir(), port = MCP_PORT, fs = { mkdir, readFile, rm, rmdir, stat, writeFile } } = {}) {
+export async function syncSkill(on, { home = homedir(), port = MCP_PORT, fs = { lstat, mkdir, readFile, realpath, rm, rmdir, stat, writeFile } } = {}) {
   const changed = []
   const text = skillText(port)
   for (const { root, file } of skillTargets(home)) {
-    const mine = await ours(file)
+    if (!(await fs.stat(root).then((st) => st.isDirectory(), () => false))) continue // that agent is not here
+    const skills = join(root, 'skills')
+    const dir = join(skills, SKILL_NAME)
+    if ((await isLink(fs, dir)) || (await isLink(fs, file))) continue
+    const current = await fs.readFile(file, 'utf8').catch((e) => (e.code === 'ENOENT' ? null : undefined))
+    if (current === undefined) continue // unreadable: not touched
     if (on) {
-      if (mine === false) continue // someone else's skill of that name: left alone
-      const exists = await fs.readFile(file, 'utf8').catch(() => null)
-      if (exists === text) continue
-      const hasRoot = await fs.stat(root).then((st) => st.isDirectory(), () => false)
-      if (!hasRoot) continue // that agent is not installed here
-      await fs.mkdir(join(root, 'skills', SKILL_NAME), { recursive: true })
-      await fs.writeFile(file, text, 'utf8')
+      if (current === text) continue
+      if (current !== null && !isOurs(current, port)) continue // someone else's skill of that name
+      await fs.mkdir(dir, { recursive: true })
+      // The folder must really be inside the agent's skills folder (no link on the way).
+      const [realDir, realSkills] = await Promise.all([fs.realpath(dir), fs.realpath(skills)])
+      if (dirname(realDir).toLowerCase() !== realSkills.toLowerCase()) continue
+      await fs.writeFile(file, text, { encoding: 'utf8', flag: current === null ? 'wx' : 'w' })
       changed.push(file)
-    } else if (mine === true) {
+    } else if (current !== null && isOurs(current, port)) {
       await fs.rm(file, { force: true })
-      await fs.rmdir(join(root, 'skills', SKILL_NAME)).catch(() => {}) // only when empty
+      await fs.rmdir(dir).catch(() => {}) // only when empty
       changed.push(file)
     }
   }

@@ -463,7 +463,7 @@ export function createCloudLibrary({ graph, storage = null, dir = cloudDir(), no
      */
     folderPaths: () =>
       config.folders
-        .map((f) => ({ root: `${VIRTUAL_ROOT}${f.id}\\`, names: (index.folders[f.id]?.chain ?? []).map((c) => c?.name) }))
+        .map((f) => ({ id: f.id, root: `${VIRTUAL_ROOT}${f.id}\\`, names: (index.folders[f.id]?.chain ?? []).map((c) => c?.name) }))
         .filter((f) => f.names.length && f.names.every((n) => typeof n === 'string' && n && !/[\\/]/.test(n))),
     /** Where the library keeps the thumbnails of OneDrive pictures (removed by clear()). */
     thumbDir: join(dir, 'thumbs'),

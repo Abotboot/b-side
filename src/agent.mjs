@@ -308,6 +308,7 @@ export async function answer(dj, msg, { version = '0', log = () => {} } = {}) {
  */
 export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = async () => true, log = () => {} }) {
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
+  let lastListenError = null
   const send = (res, status, body, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers })
     res.end(body === undefined ? '' : JSON.stringify(body))
@@ -356,17 +357,23 @@ export function createMcpServer({ dj, version = '0', port = MCP_PORT, enabled = 
   })
   return {
     server,
+    listening: () => server.listening,
     listen: () =>
       new Promise((resolve) => {
-        server.once('error', (error) => {
-          log(`agent: cannot listen on 127.0.0.1:${port} (${error.code ?? error.message}); agents cannot reach B-Side`)
+        const failed = (error) => {
+          // Said once per cause, not at every retry (another program may hold the port).
+          if (error.code !== lastListenError) log(`agent: cannot listen on 127.0.0.1:${port} (${error.code ?? error.message}); agents cannot reach B-Side`)
+          lastListenError = error.code
           resolve(false)
-        })
+        }
+        server.once('error', failed)
         server.listen(port, '127.0.0.1', () => {
+          server.off('error', failed)
           server.unref() // never what keeps a process alive
+          lastListenError = null
           resolve(true)
         })
       }),
-    close: () => new Promise((resolve) => server.close(() => resolve()))
+    close: () => new Promise((resolve) => (server.listening ? server.close(() => resolve()) : resolve()))
   }
 }

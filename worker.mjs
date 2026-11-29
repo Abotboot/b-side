@@ -60,11 +60,12 @@ export default function activate(orca, deps = {}) {
 
 // The DJ for agents, the palette commands and the status bar item (see the header).
 function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
+  // Closed unless the setting is readable and not off (it is on by default).
   const enabled = async () => {
     try {
       return (await orca.settings?.get?.('agentAccess')) !== false
     } catch {
-      return true
+      return false
     }
   }
   // The agent skill follows its setting (and the DJ's): written, kept up to date, or removed.
@@ -84,7 +85,23 @@ function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
   void skill()
   const dj = createDj(handlers)
   mcp = createMcpServer({ dj, version: pluginVersion(), enabled, log, ...(port ? { port } : {}) })
-  void enabled().then((on) => (on ? mcp.listen() : null))
+  // The port follows the setting: opened when it is on, closed when it is turned off.
+  let reconciling = false
+  const reconcile = async () => {
+    if (reconciling) return
+    reconciling = true
+    try {
+      const on = await enabled()
+      if (on && !mcp.listening()) await mcp.listen()
+      else if (!on && mcp.listening()) {
+        await mcp.close()
+        log('agent: Agent DJ is off; closed 127.0.0.1 for agents')
+      }
+    } finally {
+      reconciling = false
+    }
+  }
+  void reconcile()
 
   const run = (command) => async () => {
     try {
@@ -119,7 +136,11 @@ function startAgent(orca, handlers, log, { port, statusMs = 5000 } = {}) {
   let ticks = 0
   statusTimer = setInterval(() => {
     void paint()
-    if (++ticks % 6 === 0) void skill() // a changed setting, within half a minute
+    if (++ticks % 6 === 0) {
+      // A changed setting, within half a minute.
+      void reconcile()
+      void skill()
+    }
   }, statusMs)
   statusTimer.unref?.()
 }

@@ -163,7 +163,7 @@ Music\
 - 你选择的文件夹(名称和 ID)保存在 B-Side 的 Orca 存储中；其文件列表(名称、大小、日期和 OneDrive 的音乐标签)在 `%LOCALAPPDATA%\B-Side\cloud\index.json`；下载的封面、艺人图片和歌词在 `%LOCALAPPDATA%\B-Side\cloud\files`。
 - 交给 AIMP 的播放列表在 `%LOCALAPPDATA%\B-Side\queue`，AIMP 开始播放后(或下次启动时)删除。AIMP 会在自己的播放列表中保存这些地址；下载链接约一小时后失效。
 
-**权限及撤销方法。** *Files.Read*(读取你的文件：B-Side 从不在 OneDrive 中写入、移动或删除任何内容)和 *offline_access*(无需每小时询问即可保持访问)。在 OneDrive 页面按 **断开连接** 会退出登录并从这台电脑删除以上全部内容。若要在 Microsoft 账户中一并移除 B-Side 的访问权限，请打开 **account.live.com/consent/Manage**。仅支持个人 Microsoft 账户。
+**权限及撤销方法。** *Files.Read*(读取你的文件：B-Side 从不在 OneDrive 中写入、移动或删除任何内容)和 *offline_access*(无需每小时询问即可保持访问)。在 OneDrive 页面按 **断开连接** 会退出登录，并从这台电脑删除 B-Side 保存的以上内容；AIMP 存在它自己播放列表里的链接不由 B-Side 删除，它们在约一小时内失效。若要在 Microsoft 账户中一并移除 B-Side 的访问权限，请打开 **account.live.com/consent/Manage**。仅支持个人 Microsoft 账户。
 
 <a id="my-clouds"></a>
 
@@ -265,6 +265,7 @@ Orca 面板 ──plugin.request──▶ B-Side worker (Node) ──stdin/stdou
   下载它的原生辅助程序（约 0.5 MB；GitHub 从它自己的下载服务器提供），除了这个请求不发送任何内容；下载失败时，会在之后的某次启动时重试，依次等待 10 分钟、1 小时、6 小时和一天。要关闭它，在 **设置 › Plugins › B-Side ›
   Native helper** 中关掉：B-Side 就会一直使用 PowerShell 辅助程序，从不下载。另外，播放从云端串流的歌曲时，每 30 秒（检查失败后每 5 秒）打开并关闭一次到 `graph.microsoft.com:443` 的 TCP 连接来检查联网，不发送任何内容。电脑上的文件不需要别的。只在 127.0.0.1 上为 DJ 监听（[智能体 DJ](#dj)）。
 - 仅当在 B-Side 中连接了 OneDrive 时，它还会与 Microsoft 通信：用 `login.microsoftonline.com` 登录，用 `graph.microsoft.com` 列出所选文件夹(只读)，用 OneDrive 的下载服务器获取小巧的封面、艺人图片和歌词(以及 AIMP 通过链接播放的曲目)。保存的内容和撤销方法：[在 B-Side 中连接 OneDrive](#onedrive)。
+- 仅在你打开 **Agent skill** 时（默认关闭），它会把技能文件 `SKILL.md` 写入 `~/.claude/skills/b-side` 和 `~/.agents/skills/b-side`（仅在这些文件夹存在时），关闭该设置时删除（[智能体 DJ](#dj)）。
 
 <a id="limitations"></a>
 

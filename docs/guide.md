@@ -244,7 +244,7 @@ its tracks are on the PC, otherwise from OneDrive.
 
 **Permissions and how to revoke them.** *Files.Read* (read your files: B-Side never writes, moves or
 deletes anything in your OneDrive) and *offline_access* (keep that access without asking you every
-hour). **Disconnect**, on the OneDrive page, signs out and deletes everything above from this PC. To
+hour). **Disconnect**, on the OneDrive page, signs out and deletes from this PC everything B-Side keeps above; the links AIMP saved in its own playlists are not B-Side's to delete and stop working within about an hour. To
 remove B-Side's access from your Microsoft account too, open **account.live.com/consent/Manage**.
 Only personal Microsoft accounts.
 
@@ -405,6 +405,7 @@ Playing · Library · Search             library index, tags,                   
   `graph.microsoft.com:443`, sending nothing, every 30 s (every 5 s after a failed check). Files
   on your PC need nothing else. It listens only on 127.0.0.1, for the DJ ([The DJ for agents](#dj)).
 - With OneDrive connected in B-Side, and only then, it also talks to Microsoft: `login.microsoftonline.com` to sign in, `graph.microsoft.com` to list the chosen folders (read only), and OneDrive's download servers for small covers, artist pictures and lyrics, the first bytes of each track (its tags), and the track AIMP plays through a link. What it keeps and how to revoke it: [Connect your OneDrive](#onedrive).
+- With **Agent skill** on (it is off unless you turn it on), it writes its skill file `SKILL.md` in `~/.claude/skills/b-side` and `~/.agents/skills/b-side`, only where those folders exist, and deletes it when you turn the setting off ([The DJ for agents](#dj)).
 
 <a id="limitations"></a>
 

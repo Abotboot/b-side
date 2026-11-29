@@ -148,6 +148,7 @@ export function cloudPlaylistText(tracks) {
 }
 
 const byDiscAndNumber = (a, b) => (a.disc ?? 0) - (b.disc ?? 0) || (a.number ?? 0) - (b.number ?? 0)
+const fold = (v) => String(v ?? '').normalize('NFC').toLowerCase().trim()
 const samePath = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase()
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -180,7 +181,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   let busy = 0 // a play request is running: tick() waits
   let lastTick = -Infinity
   let ticking = false
-  const slim = (t) => ({ id: t.id, number: t.number ?? null, disc: t.disc ?? null, durationMs: t.durationMs ?? null, cloud: Boolean(t.cloud) })
+  const slim = (t) => ({ id: t.id, number: t.number ?? null, disc: t.disc ?? null, album: t.album ?? null, durationMs: t.durationMs ?? null, cloud: Boolean(t.cloud) })
   const keepCloudQueue = () => {
     const data = cq ? { list: cq.list.map(slim), added: cq.added.map(({ i, at }) => ({ i, at })), last: cq.last } : null
     return fs.writeFile(join(dir, CLOUD_QUEUE_FILE), JSON.stringify(data), 'utf8').catch(() => {})
@@ -271,22 +272,49 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   }
 
   // Which entry of cq.added AIMP plays (`track`: AIMP's track), or -1. By address when AIMP reports
-  // one; a OneDrive link has none (AIMP 4.60), so then by track and disc number, the nearest at or
-  // after the last one seen.
+  // one. A OneDrive link has none (AIMP 4.60): then by what AIMP does report (track and disc number,
+  // album, length), never contradicting any of them and matching at least one; among equals, the
+  // nearest at or after the last one seen.
   function addedIndex(track) {
     if (!cq || !track) return -1
     const file = track.fileName ?? ''
     if (file) return cq.added.findIndex((a) => a.aimp && samePath(a.aimp, file))
     const n = Number(track.trackNumber) || null
-    if (!n) return -1
+    const disc = Number(track.disc) || null
+    const album = fold(track.album)
+    const ms = Number(track.durationMs) || null
     const hits = []
     for (const [k, a] of cq.added.entries()) {
       const t = cq.list[a.i]
-      if (t?.cloud && t.number === n && (!track.disc || !t.disc || t.disc === track.disc)) hits.push(k)
+      if (!t?.cloud) continue
+      let agree = 0
+      if (n && t.number) {
+        if (t.number !== n) continue
+        agree++
+      }
+      if (disc && t.disc && t.disc !== disc) continue
+      if (album && t.album) {
+        if (fold(t.album) !== album) continue
+        agree++
+      }
+      if (ms && t.durationMs > 0) {
+        if (Math.abs(t.durationMs - ms) > 2500) continue
+        agree++
+      }
+      if (agree) hits.push(k)
     }
     if (hits.length <= 1) return hits.length ? hits[0] : -1
     const from = Math.max(cq.last, 0)
     return hits.find((k) => k >= from) ?? hits[hits.length - 1]
+  }
+
+  // AIMP's track now, and the cloud queue's entry it plays (-1: not B-Side's queue). Read again right
+  // before B-Side changes AIMP's playlist, so a person who switched AIMP to something else meanwhile
+  // never gets B-Side's links in their own list.
+  async function whereAimp() {
+    const raw = await call('state').catch(() => null)
+    const track = raw?.running && raw.track?.active && raw.state !== 'stopped' ? raw.track : null
+    return { raw, track, k: track && !isStub(track.fileName) ? addedIndex(track) : -1 }
   }
 
   // Plays `tracks` (some from OneDrive) from `start`; see the header. Returns once AIMP is on the
@@ -544,7 +572,8 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
     const mine = cq.added[k]
     if ((ahead && t - ahead.at > LINK_REFRESH_MS) || (raw.state === 'paused' && cq.list[mine.i]?.cloud && t - mine.at > LINK_REFRESH_MS)) {
       const tracks = await cloudTracks()
-      if (tracks) await playCloud(tracks, { start: mine.i, resumeMs: raw.positionMs ?? 0, paused: raw.state === 'paused' })
+      const now1 = await whereAimp()
+      if (tracks && now1.k === k) await playCloud(tracks, { start: mine.i, resumeMs: now1.raw.positionMs ?? 0, paused: now1.raw.state === 'paused' })
       return
     }
     // The second to last entry plays: the next chunk of links.
@@ -553,6 +582,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       const tracks = await cloudTracks()
       if (!tracks) return
       const entries = await entriesOf(tracks.slice(next, chunkEnd(tracks, next)), next)
+      if ((await whereAimp()).k < 0) return // AIMP left B-Side's queue while the links came
       await insertCloud(entries)
       cq.added.push(...entries.map((e) => ({ i: e.i, at: now(), aimp: e.aimp })))
     }
@@ -639,6 +669,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
             // Everything was in AIMP already: the added tracks follow at once.
             if (next === list.length) {
               const entries = await entriesOf(all.slice(next, chunkEnd(all, next)), next)
+              if ((await whereAimp()).k < 0) throw codedError('aimp_error', 'AIMP no longer plays the B-Side queue')
               await insertCloud(entries)
               cq.added.push(...entries.map((e) => ({ i: e.i, at: now(), aimp: e.aimp })))
             }

@@ -598,7 +598,7 @@ test('disconnect forgets the grant, the folders, the index and the downloaded fi
 // An AIMP with one playlist: opening a file starts a fresh one (AIMP's "Default"), /INSERT appends a
 // list's entries, Next and Previous move through it. A web address reports no file name (AIMP 4.60
 // with OneDrive links) unless `named`; its track number comes from `numberOf`.
-function fakeAimp({ named = false, numberOf = () => 0 } = {}) {
+function fakeAimp({ named = false, numberOf = () => 0, albumOf = () => '', msOf = () => 0 } = {}) {
   const s = { list: [], idx: -1, state: 'stopped', positionMs: 0, mute: false, shuffle: false, lists: [], opened: [], inserted: [], calls: [] }
   return {
     s,
@@ -608,7 +608,7 @@ function fakeAimp({ named = false, numberOf = () => 0 } = {}) {
       const web = typeof e === 'string' && /^https?:/i.test(e)
       switch (cmd) {
         case 'state':
-          return { running: true, state: s.state, positionMs: s.positionMs, mute: s.mute, shuffle: s.shuffle, track: { active: Boolean(e), fileName: e ? (web && !named ? '' : e) : '', trackNumber: web ? numberOf(e) : 0 } }
+          return { running: true, state: s.state, positionMs: s.positionMs, mute: s.mute, shuffle: s.shuffle, track: { active: Boolean(e), fileName: e ? (web && !named ? '' : e) : '', trackNumber: web ? numberOf(e) : 0, album: web ? albumOf(e) : '', durationMs: web ? msOf(e) : 0 } }
         case 'openFile':
           assert.doesNotMatch(args.path, /\.m3u8$/i, 'opening a list adds an AIMP playlist tab')
           s.opened.push(args.path)
@@ -706,6 +706,45 @@ test('a long cloud queue gets its links in chunks while it plays', async () => {
   clock += 10000
   await playback.tick()
   assert.equal(aimp.s.list.length - 1, 16)
+})
+
+test('the next links never land in a list that is not B-Side’s: AIMP is checked again right before', async () => {
+  const dir = await tempDir()
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const album = cloudAlbum(30, 5 * 60000)
+  let clock = 1e6
+  let switchAway = false
+  const cloudEntry = async (p) => {
+    // While the links come, the person opens a file of their own in AIMP.
+    if (switchAway) Object.assign(aimp.s, { list: ['C:\\Music\\mine.flac'], idx: 0, state: 'playing' })
+    return link(p)
+  }
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry, dir, sleep: noSleep, now: () => clock, later: () => {} })
+  await playback.playAlbum({ albumId: 'l1', trackId: 't1' })
+  aimp.s.idx = 7
+  clock += 60000
+  switchAway = true
+  await playback.tick()
+  assert.equal(aimp.s.inserted.length, 1, 'no second /INSERT into their list')
+  assert.deepEqual(aimp.s.list, ['C:\\Music\\mine.flac'])
+})
+
+test('a OneDrive link is told apart by album and length when numbers repeat or are missing', async () => {
+  const dir = await tempDir()
+  const tracks = [
+    { id: 'a1', path: `${VIRTUAL_ROOT}F!1\\X\\One\\01 a.flac`, cloud: true, number: 1, album: 'One', durationMs: 200000, title: 'a', artist: 'X' },
+    { id: 'b1', path: `${VIRTUAL_ROOT}F!1\\X\\Two\\01 b.flac`, cloud: true, number: 1, album: 'Two', durationMs: 150000, title: 'b', artist: 'X' },
+    { id: 'c0', path: `${VIRTUAL_ROOT}F!1\\X\\Two\\c.flac`, cloud: true, number: null, album: 'Two', durationMs: 90000, title: 'c', artist: 'X' }
+  ]
+  const info = { '01_a.flac': ['One', 200000, 1], '01_b.flac': ['Two', 150500, 1], 'c.flac': ['Two', 90000, 0] }
+  const of = (url, i) => info[url.split('/').pop().split('?')[0]][i]
+  const aimp = fakeAimp({ albumOf: (u) => of(u, 0), msOf: (u) => of(u, 1), numberOf: (u) => of(u, 2) })
+  const playback = createPlayback({ call: aimp.call, resolveTracks: async () => tracks, albumTracks: async () => tracks, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await playback.playTracks({ trackIds: ['a1', 'b1', 'c0'], startIndex: 1 })
+  assert.equal(playback.cloudGuess({ trackNumber: 1, album: 'Two', durationMs: 150500 }), 'b1')
+  assert.equal(playback.cloudGuess({ trackNumber: 1, album: 'One', durationMs: 200000 }), 'a1')
+  assert.equal(playback.cloudGuess({ trackNumber: 0, album: 'Two', durationMs: 90000 }), 'c0', 'no number: album and length')
+  assert.equal(playback.cloudGuess({ trackNumber: 0, album: '', durationMs: 0 }), null, 'nothing to go by')
 })
 
 test('links that would expire during a long pause are replaced, and AIMP stays paused where it was', async () => {
@@ -876,17 +915,34 @@ test('a worker Orca restarted still knows which cloud track AIMP plays (no file 
 test('a collection both in a library folder and connected through OneDrive is listed once', async () => {
   const { oneCopy } = await import('../src/library/index.mjs')
   const RECALL = 0x400000 // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: only in the cloud
-  const pc = 'C:/Users/me/OneDrive/Música/Hi-Fi'.replaceAll('/', String.fromCharCode(92))
-  const vroot = `${VIRTUAL_ROOT}F!1` + String.fromCharCode(92)
-  const at = (...p) => p.join(String.fromCharCode(92))
+  const B = String.fromCharCode(92)
+  const at = (...p) => p.join(B)
+  const drive = 'C:/Users/me/OneDrive'.replaceAll('/', B)
+  const pc = at(drive, 'Música', 'Hi-Fi')
+  const vroot = `${VIRTUAL_ROOT}ABCD1234!s1` + B
   const local = (rel, attrs = 0, kind = 'audio') => ({ path: at(pc, rel), kind, attrs, root: pc })
   const remote = (rel, kind = 'audio') => ({ path: vroot + rel, kind, cloud: true, attrs: 0, root: vroot })
-  const files = [local(at('A', 'On PC', '01 x.flac')), local(at('A', 'On PC', '02 y.flac')), local(at('A', 'In cloud', '01 z.flac'), RECALL), local(at('A', 'In cloud', 'cover.jpg'), RECALL, 'image'), local(at('A', 'artist.jpg'), 0, 'image'), local(at('B', 'Only here', '01 w.flac'))]
-  const cloud = [remote(at('A', 'On PC', '01 x.flac')), remote(at('A', 'On PC', '02 y.flac')), remote(at('A', 'In cloud', '01 z.flac')), remote(at('A', 'In cloud', 'cover.jpg'), 'image'), remote(at('A', 'artist.jpg'), 'image'), remote(at('C', 'Only there', '01 v.flac'))]
-  const folders = [{ root: vroot, names: ['Música', 'Hi-Fi'] }]
-  const out = oneCopy(files, cloud, folders, ['D:/Nope', 'C:/Users/me/OneDrive'].map((p) => p.replaceAll('/', String.fromCharCode(92))))
-  const names = out.map((r) => `${r.cloud ? 'cloud' : 'pc'} ${r.path.split(String.fromCharCode(92)).slice(-2).join('/')}`).sort()
-  assert.deepEqual(names, ['cloud A/artist.jpg', 'cloud In cloud/01 z.flac', 'cloud In cloud/cover.jpg', 'cloud Only there/01 v.flac', 'pc On PC/01 x.flac', 'pc On PC/02 y.flac', 'pc Only here/01 w.flac'])
-  assert.equal(oneCopy(files, cloud, folders, []).length, files.length + cloud.length, 'no OneDrive on this PC: nothing to merge')
-  assert.equal(oneCopy(files, cloud, [{ root: vroot, names: ['Other'] }], [pc.slice(0, -13)]).length, files.length + cloud.length, 'another folder: both stay')
+  const files = [
+    local(at('A', 'On PC', '01 x.flac')), local(at('A', 'On PC', '02 y.flac')),
+    local(at('A', 'In cloud', '01 z.flac'), RECALL), local(at('A', 'In cloud', 'cover.jpg'), RECALL, 'image'),
+    local(at('A', 'Half synced', '01 h.flac')),
+    local(at('A', 'artist.jpg'), 0, 'image'), local(at('B', 'Only here', '01 w.flac'))
+  ]
+  const cloud = [
+    remote(at('A', 'On PC', '01 x.flac')), remote(at('A', 'On PC', '02 y.flac')),
+    remote(at('A', 'In cloud', '01 z.flac')), remote(at('A', 'In cloud', 'cover.jpg'), 'image'),
+    remote(at('A', 'Half synced', '01 h.flac')), remote(at('A', 'Half synced', '02 i.flac')),
+    remote(at('A', 'artist.jpg'), 'image'), remote(at('C', 'Only there', '01 v.flac'))
+  ]
+  const folders = [{ id: 'ABCD1234!s1', root: vroot, names: ['Música', 'Hi-Fi'] }]
+  const drives = [{ root: drive, cid: 'abcd1234' }]
+  const names = (out) => out.map((r) => `${r.cloud ? 'cloud' : 'pc'} ${r.path.split(B).slice(-2).join('/')}`).sort()
+  assert.deepEqual(names(oneCopy(files, cloud, folders, drives)), [
+    'cloud A/artist.jpg', 'cloud Half synced/01 h.flac', 'cloud Half synced/02 i.flac', 'cloud In cloud/01 z.flac', 'cloud In cloud/cover.jpg',
+    'cloud Only there/01 v.flac', 'pc On PC/01 x.flac', 'pc On PC/02 y.flac', 'pc Only here/01 w.flac'
+  ], 'a folder OneDrive has more of than the PC comes whole from OneDrive')
+  const both = files.length + cloud.length
+  assert.equal(oneCopy(files, cloud, folders, []).length, both, 'no personal OneDrive on this PC: nothing to merge')
+  assert.equal(oneCopy(files, cloud, folders, [{ root: drive, cid: 'ffff0000' }]).length, both, "another account's OneDrive: both stay")
+  assert.equal(oneCopy(files, cloud, [{ ...folders[0], names: ['Other'] }], drives).length, both, 'another folder: both stay')
 })

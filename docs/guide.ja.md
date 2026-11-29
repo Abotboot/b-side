@@ -166,7 +166,7 @@ Music\
 - 選んだフォルダー(名前と ID)は B-Side の Orca ストレージに、そのファイル一覧(名前、サイズ、日付、OneDrive の音楽タグ)は `%LOCALAPPDATA%\B-Side\cloud\index.json` に、ダウンロードしたジャケット・アーティスト画像・歌詞は `%LOCALAPPDATA%\B-Side\cloud\files` に保存します。
 - AIMP に渡すプレイリストは `%LOCALAPPDATA%\B-Side\queue` に置き、AIMP が再生した時点(または次回起動時)に削除します。AIMP は自分のプレイリストにアドレスを保存します。ダウンロードリンクは約 1 時間で使えなくなります。
 
-**アクセス許可と取り消し。** *Files.Read*(ファイルの読み取り。B-Side が OneDrive に書き込み・移動・削除をすることはありません)と *offline_access*(1 時間ごとに確認せずアクセスを維持)。OneDrive ページの **接続を解除** でサインアウトし、上記をすべてこの PC から削除します。Microsoft アカウントから B-Side のアクセスも取り消すには **account.live.com/consent/Manage** を開きます。個人用 Microsoft アカウントのみ対応です。
+**アクセス許可と取り消し。** *Files.Read*(ファイルの読み取り。B-Side が OneDrive に書き込み・移動・削除をすることはありません)と *offline_access*(1 時間ごとに確認せずアクセスを維持)。OneDrive ページの **接続を解除** でサインアウトし、B-Side が保持する上記のものをこの PC から削除します。AIMP が自分のプレイリストに保存したリンクは B-Side では削除せず、約 1 時間以内に使えなくなります。Microsoft アカウントから B-Side のアクセスも取り消すには **account.live.com/consent/Manage** を開きます。個人用 Microsoft アカウントのみ対応です。
 
 <a id="my-clouds"></a>
 
@@ -273,6 +273,7 @@ Orca パネル ──plugin.request──▶ B-Side ワーカー (Node) ──st
   **設定 › Plugins › B-Side › Native helper** をオフにします。B-Side は常に PowerShell 版ヘルパーを使い、ダウンロードしなくなります。また、クラウドからストリーミングした曲の再生中、30 秒ごと（確認に失敗したあとは 5 秒ごと）に `graph.microsoft.com:443` への TCP 接続を開いて閉じ、何も送らずに接続を確認します。
   PC 上のファイルにはそれ以外何も要りません。待ち受けるのは 127.0.0.1 上の DJ だけです（[エージェント用 DJ](#dj)）。
 - B-Side で OneDrive に接続したときだけ、Microsoft とも通信します。サインインに `login.microsoftonline.com`、選んだフォルダーの一覧(読み取り専用)に `graph.microsoft.com`、小さなジャケット・アーティスト画像・歌詞(とリンク経由で AIMP が再生する曲)に OneDrive のダウンロードサーバーです。保存するものと取り消し方法: [B-Side で OneDrive に接続する](#onedrive)。
+- **Agent skill** をオンにした場合のみ（既定はオフ）、スキルファイル `SKILL.md` を `~/.claude/skills/b-side` と `~/.agents/skills/b-side` に書き込みます（そのフォルダーがある場合のみ）。設定をオフにすると削除します（[エージェント用 DJ](#dj)）。
 
 <a id="limitations"></a>
 

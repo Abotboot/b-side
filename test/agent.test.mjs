@@ -132,6 +132,9 @@ test('the HTTP server: 127.0.0.1 only, no web pages, other hosts or a turned-off
   } finally {
     await real.close()
   }
+  assert.equal(real.listening(), false)
+  assert.equal(await real.listen(), true, 'turned on again, it listens again')
+  await real.close()
 })
 
 test('the plain /dj/<tool> route the skill teaches, with the same guard', async () => {
@@ -182,7 +185,26 @@ test('the agent skill is written only where the agent lives, kept up to date, an
   await mkdir(join(home, '.agents', 'skills', 'b-side'), { recursive: true })
   await writeFile(join(home, '.agents', 'skills', 'b-side', 'SKILL.md'), 'mine')
   assert.deepEqual(await syncSkill(true, { home, port: 4711 }), [])
-  assert.deepEqual(await syncSkill(false, { home }), [join(home, '.claude', 'skills', 'b-side', 'SKILL.md')])
+  // An edited copy keeps the marker but is the person's now: not replaced, not removed.
+  const mine = join(home, '.claude', 'skills', 'b-side', 'SKILL.md')
+  await writeFile(mine, (await readFile(mine, 'utf8')) + 'My own note.' + String.fromCharCode(10))
+  assert.deepEqual(await syncSkill(true, { home, port: 4711 }), [])
+  assert.deepEqual(await syncSkill(false, { home, port: 4711 }), [])
+  await writeFile(mine, text)
+  assert.deepEqual(await syncSkill(false, { home, port: 4711 }), [mine])
   assert.deepEqual(await readdir(join(home, '.claude', 'skills')), [], 'its folder goes too')
   assert.equal(await readFile(join(home, '.agents', 'skills', 'b-side', 'SKILL.md'), 'utf8'), 'mine')
+})
+
+test('the agent skill never writes through a junction or link', async () => {
+  const { mkdtemp, mkdir, readdir, symlink } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const { syncSkill } = await import('../src/agent-skill.mjs')
+  const home = await mkdtemp(join(tmpdir(), 'bside-skill-'))
+  const elsewhere = await mkdtemp(join(tmpdir(), 'bside-elsewhere-'))
+  await mkdir(join(home, '.claude', 'skills'), { recursive: true })
+  await symlink(elsewhere, join(home, '.claude', 'skills', 'b-side'), 'junction')
+  assert.deepEqual(await syncSkill(true, { home, port: 4711 }), [])
+  assert.deepEqual(await readdir(elsewhere), [], 'nothing written where the junction points')
 })

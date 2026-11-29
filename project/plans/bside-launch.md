@@ -6,7 +6,7 @@ commits: authorized
 Objective: B-Side ready for its public launch (Volo's first post on X): no known bugs, everything
 Orca expects of a plugin, light, the owner's look, a showcase README, released, listed in the
 catalog, installed and opening in the owner's Orca, and Volo's material in
-`C:\Users\isaia\OneDrive\Imágenes\Bots\Volo\b-side\` (Pictures lives in OneDrive on this PC).
+the Volo folder the coordinator named (outside the repository).
 Authority: branches, PRs, independent review by another agent family, merge, tag, release and
 update of the owner's installed plugin with CI green; computer use on Orca and AIMP (AIMP muted,
 left as found). A3 (engine, licence, removing features, exposing the owner's data, Microsoft app
@@ -39,17 +39,17 @@ Quota at start (2026-11-28): Claude 5 h 9 %, week 15 %; Codex 5 h 0 %, week 36 %
 
 | Finding | Impact | State |
 |---|---|---|
-| Every OneDrive play opened its `.m3u8` as a new AIMP playlist tab (`B-Side-Cloud-<time>`) | high | fixed (acc3537) |
+| Every OneDrive play opened its `.m3u8` as a new AIMP playlist tab (`B-Side-Cloud-{time}`) | high | fixed (acc3537) |
 | Cloud "Previous" could not go back past the chosen track | high | fixed (acc3537) |
 | Cloud lists over about an hour stopped: links expire and AIMP skips a failed link in under a second (measured with a 403 server) | high | fixed: 40-minute chunks, renewed (acc3537) |
 | Panel redrew the progress bar every frame: 9.4 % of a core with AIMP stopped | high | fixed: 0.4 % (8d5fa6c) |
 | Panel stopped asking when hidden, so the worker was reaped and a cloud queue got no more links | medium | fixed: slow poll while a cloud track plays; status bar keeps the worker up (8d5fa6c, 59c799d) |
-| The Hi-Fi Collection showed twice (library folder = synced copy of the connected OneDrive folder) | medium | fixed: one copy per album folder (acc3537) |
+| The owner's test collection showed twice (library folder = synced copy of the connected OneDrive folder) | medium | fixed: one copy per album folder (acc3537) |
 | 240 px sidebar: transport row overflowed (repeat cut, sideways scroll) | medium | fixed (8d5fa6c) |
 | CD skin tinted every surface with the cover (owner: "normal mode, all dark black") | medium | fixed: deep black, cover as a hint (8d5fa6c) |
 | Connect OneDrive page: sign-in code unstyled, buttons left-aligned, not per skin | medium | fixed (8d5fa6c) |
 | No way for agents to drive the music | high (owner's phase 1) | added: DJ (59c799d, 03e6f51) |
-| Orca 1.4.280 keeps `contributes.mcpServers` off ("until the feature ships", `ORCA_MCP_SERVERS=1`): a Codex agent saw no b-side tools | high | worked around: `/dj/<tool>` route + opt-in agent skill; MCP stays declared |
+| Orca 1.4.280 keeps `contributes.mcpServers` off ("until the feature ships", `ORCA_MCP_SERVERS=1`): a Codex agent saw no b-side tools | high | worked around: `/dj/{tool}` route + opt-in agent skill; MCP stays declared |
 | Owner's Orca runs 2.4.0 while the catalog lists 2.4.2 | medium | update at release |
 | AIMP keeps test tabs (cloud3, mc, My Clouds (2), 5 x B-Side-Cloud) | low | clean at the end |
 | Two installs share `%LOCALAPPDATA%\B-Side` caches (dev and catalog) | low | issue #33 |
@@ -75,7 +75,7 @@ Phase 1
       server standing in for OneDrive (acc3537).
 - [x] One copy of a collection that is both a library folder and a connected OneDrive folder (acc3537).
 - [x] Performance, 240 px, CD black, OneDrive page, accessibility and edge cases (8d5fa6c).
-- [x] DJ for agents: MCP declared, `/dj/<tool>`, agent skill, status bar, palette commands; tests;
+- [x] DJ for agents: MCP declared, `/dj/{tool}`, agent skill, status bar, palette commands; tests;
       live with a Codex agent through the skill (album, list, queue, next, volume 0, pause).
 - [x] Images regenerated (store, README, hero), README x6 with flags, guide x6, CHANGELOG,
       CONTRIBUTING, issue templates, good first issues #30-#33.

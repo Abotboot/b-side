@@ -252,7 +252,7 @@ una sola vez: cada álbum desde el PC cuando todos sus temas están en el PC, si
 
 **Permisos y cómo revocarlos.** *Files.Read* (leer tus archivos: B-Side nunca escribe, mueve ni borra
 nada en tu OneDrive) y *offline_access* (mantener ese acceso sin preguntarte cada hora).
-**Desconectar**, en la página OneDrive, cierra la sesión y borra de esta PC todo lo anterior. Para
+**Desconectar**, en la página OneDrive, cierra la sesión y borra de esta PC todo lo que B-Side guarda (lo de arriba); los enlaces que AIMP guardó en sus propias listas no los borra B-Side y dejan de funcionar en menos de una hora. Para
 quitarle además el acceso a B-Side desde tu cuenta Microsoft, abre **account.live.com/consent/Manage**.
 Solo cuentas Microsoft personales.
 
@@ -424,6 +424,7 @@ Sonando · Biblioteca · Buscar     índice, etiquetas,                        A
   (cada 5 s tras una comprobación fallida). Los archivos de tu PC no necesitan nada más. Solo escucha
   en 127.0.0.1, para el DJ ([El DJ para agentes](#dj)).
 - Con OneDrive conectado en B-Side, y solo entonces, también habla con Microsoft: `login.microsoftonline.com` para iniciar sesión, `graph.microsoft.com` para listar las carpetas elegidas (solo lectura) y los servidores de descarga de OneDrive para portadas, fotos de artista y letras, que son chicas (y el tema que AIMP reproduce por enlace). Qué guarda y cómo revocarlo: [Conecta tu OneDrive](#onedrive).
+- Con **Agent skill** activado (está apagado si no lo activas), escribe su skill `SKILL.md` en `~/.claude/skills/b-side` y `~/.agents/skills/b-side`, solo donde existen esas carpetas, y la borra al desactivar el ajuste ([El DJ para agentes](#dj)).
 
 <a id="limitations"></a>
 

@@ -52,45 +52,69 @@ const MUSIC_NAMES = new Set(['music', 'música', 'musica', 'musik', 'musique', '
 /**
  * A collection that is both in a library folder (the PC's synced copy of a OneDrive folder) and
  * connected through "Connect OneDrive" is listed once. Folder by folder, where a folder is on both
- * sides: the PC's copy when every track of it is on the PC (it plays offline, at once), else
- * OneDrive's, which streams without filling the disk (a cloud-only file played from the PC would be
- * downloaded by OneDrive). Folders without music (an artist's picture) come from OneDrive.
- * `folders`: cloud.folderPaths(); `driveRoots`: the PC's OneDrive folders (oneDriveRoots()).
+ * sides: the PC's copy when every track OneDrive has there is on the PC too, not only in the cloud
+ * (it plays offline, at once), else OneDrive's, which streams without filling the disk (a cloud-only
+ * file played from the PC would be downloaded by OneDrive). Folders without music (an artist's
+ * picture) come from OneDrive. Only the PC's personal OneDrive of the same account counts: `drives`
+ * are [{ root, cid }] (personalOneDrives()), and a chosen folder's id starts with its drive's cid.
+ * `folders`: cloud.folderPaths() ({ id, root, names }).
  */
-export function oneCopy(files, cloudRecords, folders, driveRoots) {
-  if (!cloudRecords.length || !folders.length || !driveRoots.length) return [...files, ...cloudRecords]
+export function oneCopy(files, cloudRecords, folders, drives) {
+  if (!cloudRecords.length || !folders.length || !drives.length) return [...files, ...cloudRecords]
   const sep = String.fromCharCode(92)
   const dirOf = (key) => key.slice(0, key.lastIndexOf(sep))
   const localByDir = new Map()
+  const localByKey = new Map()
   for (const f of files) {
-    const dir = dirOf(pathKey(f.path))
+    const key = pathKey(f.path)
+    localByKey.set(key, f)
+    const dir = dirOf(key)
     if (!localByDir.has(dir)) localByDir.set(dir, [])
     localByDir.get(dir).push(f)
   }
-  // Each cloud record's local twin folder (the first OneDrive on the PC that has it).
-  const bases = folders.map((f) => ({ root: pathKey(f.root), locals: driveRoots.map((r) => pathKey(win32.join(r, ...f.names))) }))
+  const driveOf = (id) => String(id ?? '').split('!')[0].toLowerCase()
+  const bases = folders
+    .map((f) => {
+      const drive = drives.find((d) => d.cid && d.cid.toLowerCase() === driveOf(f.id))
+      return drive ? { root: pathKey(f.root), local: pathKey(win32.join(drive.root, ...f.names)) } : null
+    })
+    .filter(Boolean)
   const cloudByDir = new Map()
   for (const r of cloudRecords) {
     const key = pathKey(r.path)
     const base = bases.find((b) => key.startsWith(b.root))
     if (!base) continue
-    const rel = key.slice(base.root.length)
-    const local = base.locals.map((l) => `${l}${sep}${rel}`).find((p) => localByDir.has(dirOf(p)))
-    if (!local) continue
-    const dir = dirOf(local)
+    const twin = `${base.local}${sep}${key.slice(base.root.length)}`
+    const dir = dirOf(twin)
+    if (!localByDir.has(dir)) continue
     if (!cloudByDir.has(dir)) cloudByDir.set(dir, [])
-    cloudByDir.get(dir).push(r)
+    cloudByDir.get(dir).push({ r, twin })
   }
   const dropLocal = new Set()
   const dropCloud = new Set()
+  const resident = (f) => f && f.kind === 'audio' && !isCloudOnly(f.attrs)
   for (const [dir, cloudSide] of cloudByDir) {
-    const audio = localByDir.get(dir).filter((f) => f.kind === 'audio')
-    const onPc = audio.length > 0 && audio.every((f) => !isCloudOnly(f.attrs))
-    if (onPc) for (const r of cloudSide) dropCloud.add(r)
-    else for (const f of localByDir.get(dir)) dropLocal.add(f)
+    const local = localByDir.get(dir)
+    const localAudio = local.filter((f) => f.kind === 'audio')
+    const cloudAudio = cloudSide.filter((c) => c.r.kind === 'audio')
+    const onPc = localAudio.length > 0 && localAudio.every(resident) && cloudAudio.every((c) => resident(localByKey.get(c.twin)))
+    if (onPc) for (const c of cloudSide) dropCloud.add(c.r)
+    else for (const f of local) dropLocal.add(f)
   }
   if (!dropLocal.size && !dropCloud.size) return [...files, ...cloudRecords]
   return [...files.filter((f) => !dropLocal.has(f)), ...cloudRecords.filter((r) => !dropCloud.has(r))]
+}
+
+/** The PC's personal OneDrive and its account id (cid), from OneDrive's registry key; [] when none. */
+export async function personalOneDrives(env = process.env, run = execFile) {
+  const reg = win32.join(env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe')
+  const out = await new Promise((resolve) =>
+    run(reg, ['query', 'HKCU\\Software\\Microsoft\\OneDrive\\Accounts\\Personal'], { windowsHide: true, timeout: 5000 }, (error, stdout) => resolve(error ? '' : String(stdout)))
+  )
+  const value = (name) => new RegExp(`^\\s*${name}\\s+REG_\\w+\\s+(.+?)\\s*$`, 'mi').exec(out)?.[1] ?? null
+  const root = value('UserFolder')
+  const cid = value('cid')
+  return root && cid && win32.isAbsolute(root) && /^[0-9a-f]{8,20}$/i.test(cid) ? [{ root, cid }] : []
 }
 
 /**
@@ -134,7 +158,7 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => pathKey(x)
  * ({ get(key) }), or null. `cloud`: the OneDrive library (src/cloud/library.mjs) whose records join
  * the local ones, or null. Returns { handlers, idsForPath, trackPaths, albumTrackIds, ... }.
  */
-export function createLibrary({ helper, settings = null, env = process.env, oneDrive = () => oneDriveRoots(env), cacheDir = defaultCacheDir(), readTags = readFileTags, now = () => Date.now(), log = () => {}, concurrency = 6, staleMs = STALE_MS, cloud = null }) {
+export function createLibrary({ helper, settings = null, env = process.env, oneDrive = () => oneDriveRoots(env), personalDrive = () => personalOneDrives(env), cacheDir = defaultCacheDir(), readTags = readFileTags, now = () => Date.now(), log = () => {}, concurrency = 6, staleMs = STALE_MS, cloud = null }) {
   let model = buildModel([])
   let index = createSearchIndex(model)
   let files = []
@@ -151,9 +175,9 @@ export function createLibrary({ helper, settings = null, env = process.env, oneD
   let version = 0 // changes with every new model (a scan, a OneDrive sync), for the panel
   const images = createImageStore({ helper, cacheDir, localCopy: (path) => cloud?.localCopy(path) ?? null, cloudDir: cloud?.thumbDir ?? null })
 
-  let driveRoots = [] // the PC's OneDrive folders, for oneCopy(); read when the library loads
+  let drives = [] // the PC's personal OneDrive and its account, for oneCopy(); read when the library loads
   const build = () => {
-    model = buildModel(cloud ? oneCopy(files, cloud.records(), cloud.folderPaths?.() ?? [], driveRoots) : files)
+    model = buildModel(cloud ? oneCopy(files, cloud.records(), cloud.folderPaths?.() ?? [], drives) : files)
     index = createSearchIndex(model)
     version = Math.max(version + 1, now())
   }
@@ -167,7 +191,7 @@ export function createLibrary({ helper, settings = null, env = process.env, oneD
   const ensureLoaded = () =>
     (loading ??= (async () => {
       await cloud?.ensureLoaded().catch(() => {})
-      if (cloud) driveRoots = await oneDrive().catch(() => [])
+      if (cloud) drives = await personalDrive().catch(() => [])
       const saved = await loadIndex(cacheDir)
       if (saved && scannedAt === null) {
         setIndex(saved.files, saved.folders, saved.scannedAt ?? null)
@@ -462,7 +486,7 @@ export function createLibrary({ helper, settings = null, env = process.env, oneD
         const path = model.paths.get(id)
         const t = model.trackById.get(id)
         // A cloud track also carries what AIMP shows for a stream (its list's #EXTINF line).
-        return { id, path, cloudOnly: t.cloudOnly, ...(isVirtualPath(path) ? { cloud: true, title: t.title, artist: t.artist, durationMs: t.durationMs, number: t.number, disc: t.disc, albumId: t.albumId } : {}) }
+        return { id, path, cloudOnly: t.cloudOnly, ...(isVirtualPath(path) ? { cloud: true, title: t.title, artist: t.artist, album: model.albumById.get(t.albumId)?.title ?? null, durationMs: t.durationMs, number: t.number, disc: t.disc, albumId: t.albumId } : {}) }
       })
     },
     /** The album's track ids in play order, or null for an unknown album. */

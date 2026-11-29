@@ -51,6 +51,8 @@ const api = {
   playAlbum: (albumId, trackId) => ask('player.playAlbum', trackId ? { albumId, trackId } : { albumId }, LIB_TIMEOUT),
   playTracks: (trackIds, startIndex = 0) => ask('player.playTracks', { trackIds, startIndex }, LIB_TIMEOUT),
   enqueue: (trackIds, mode) => ask('player.enqueue', { trackIds, mode }, LIB_TIMEOUT),
+  // Thousands of tracks, the first maybe in OneDrive (up to 45 s to its first sound): Orca's longest wait.
+  playCollection: (root) => ask('player.playCollection', root ? { root } : {}, { timeoutMs: 120000 }),
   // Listing every candidate folder can take a while on a big collection: Orca's longest wait.
   suggestFolders: () => ask('library.suggestFolders', {}, { timeoutMs: 120000 }),
   setFolders: (folders) => ask('library.setFolders', { folders }, { timeoutMs: 30000 })
@@ -71,6 +73,15 @@ async function playAlbum(albumId, trackId) {
 async function playTrackList(trackIds, startIndex = 0) {
   try {
     await api.playTracks(trackIds, startIndex)
+    afterPlay()
+  } catch (e) {
+    fail(e)
+  }
+}
+// The whole collection, or one of its folders (an id from library.status), shuffled.
+async function playCollection(root) {
+  try {
+    await api.playCollection(root)
     afterPlay()
   } catch (e) {
     fail(e)
@@ -552,7 +563,8 @@ function homePage() {
   el.innerHTML =
     `<div class="bar homebar"><div class="seg" role="tablist" aria-label="${esc(t('sections'))}">` +
     SECTIONS.map((s) => `<button role="tab" id="sec-${s}" data-section="${s}" aria-controls="secPanel" aria-selected="false" tabindex="-1">${esc(t(s))}</button>`).join('') +
-    `</div><button class="ib libmenu" id="libMenuBtn" aria-haspopup="menu" aria-label="${esc(t('libMenu'))}" title="${esc(t('libMenu'))}">${icon('more')}</button></div>` +
+    `</div><button class="ib libmenu" id="libShuffleBtn" aria-label="${esc(t('libShuffle'))}" title="${esc(t('libShuffle'))}">${icon('shuffle')}</button>` +
+    `<button class="ib libmenu" id="libMenuBtn" aria-haspopup="menu" aria-label="${esc(t('libMenu'))}" title="${esc(t('libMenu'))}">${icon('more')}</button></div>` +
     `<div class="scanbar" id="scanbar" hidden><span id="scanText"></span><div class="meter"><i id="scanFill"></i></div></div>` +
     `<div class="notice" id="missbar" hidden>${icon('folder')}<span><span id="missText"></span> <button class="link" data-act="folders">${esc(t('changeFolders'))}</button></span></div>` +
     `<div class="scroll" id="secPanel" role="tabpanel"></div>`
@@ -578,6 +590,7 @@ function homePage() {
   }
   seg.addEventListener('scroll', edges, { passive: true })
   new ResizeObserver(edges).observe(seg)
+  el.querySelector('#libShuffleBtn').onclick = () => playCollection()
   el.querySelector('#libMenuBtn').onclick = (e) => openMenu(libraryMenuItems(e.currentTarget), e.currentTarget, e.currentTarget)
   el.querySelector('#missbar [data-act="folders"]').onclick = (e) => openFolders(e.currentTarget)
   page.sortMenu = (btn) => {
@@ -1115,10 +1128,24 @@ function foldersPage() {
 
 // The library's own menu, beside the section chips.
 function libraryMenuItems(opener) {
+  const st = LIB.status || {}
+  const folders = (st.shuffleFolders || []).filter((f) => f && f.id && f.name)
+  // Two folders with one label (a name, plus "· OneDrive" for OneDrive's): the second gets (2).
+  const base = (f) => (f.cloud && folders.some((g) => g !== f && g.name === f.name && !g.cloud) ? f.name + ' · OneDrive' : f.name)
+  const seen = new Map()
+  const named = folders.map((f) => {
+    const label = base(f)
+    const n = (seen.get(label) || 0) + 1
+    seen.set(label, n)
+    return { id: f.id, name: n > 1 ? `${label} (${n})` : label }
+  })
   return [
     { label: t('changeFolders'), icon: 'folder', run: () => openFolders(opener) },
     { label: t('libOneDrive'), icon: 'cloud', run: () => openOneDrive(opener) },
-    { label: t('rescan'), icon: 'refresh', run: () => rescan() }
+    { label: t('rescan'), icon: 'refresh', run: () => rescan() },
+    { label: t('libShuffle'), icon: 'shuffle', run: () => playCollection() },
+    // One folder only when there are several (with one it is everything); the menu scrolls.
+    ...(named.length > 1 ? named.map((f) => ({ label: t('libShuffleFolder', { name: f.name }), icon: 'shuffle', run: () => playCollection(f.id) })) : [])
   ]
 }
 

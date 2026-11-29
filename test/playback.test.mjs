@@ -316,6 +316,71 @@ test('old playlist files are removed once AIMP has had time to read them', async
   assert.equal([...fs.files.keys()].filter((k) => basename(k).startsWith('B-Side-')).length, 1)
 })
 
+test('a long list goes to AIMP in two steps, in order: a few tracks at once, then the rest', async () => {
+  const B = String.fromCharCode(92)
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: 'L' + i, path: ['C:', 'Lib', `L${i}.flac`].join(B), cloudOnly: false }))
+  const { aimp, playback } = setup({ tracks: many })
+  await playback.playTracks({ trackIds: many.map((t) => t.id) })
+  assert.deepEqual(aimp.cmds(), ['openFile', 'insertFile', 'insertFile'])
+  assert.deepEqual(aimp.s.list, many.map((t) => t.path))
+  const short = many.slice(0, 41)
+  const two = setup({ tracks: short })
+  await two.playback.playTracks({ trackIds: short.map((t) => t.id) })
+  assert.deepEqual(two.aimp.cmds(), ['openFile', 'insertFile'], 'up to 40 more tracks go in one step')
+})
+
+test('the rest of a long list is not added once the listener left it for another playlist', async () => {
+  const B = String.fromCharCode(92)
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: 'L' + i, path: ['C:', 'Lib', `L${i}.flac`].join(B), cloudOnly: false }))
+  const fs = fakeFs()
+  const aimp = fakeAimp(fs)
+  let inserts = 0
+  const call = async (cmd, args) => {
+    const out = await aimp.call(cmd, args)
+    if (cmd === 'insertFile' && ++inserts === 1) aimp.s.file = ELSEWHERE // switched playlists meanwhile
+    return out
+  }
+  const playback = createPlayback({ call, resolveTracks: async (ids) => many.filter((t) => ids.includes(t.id)), albumTracks: async () => [], dir: DIR, fs, sleep: async () => {}, random: () => 'r' })
+  await playback.playTracks({ trackIds: many.map((t) => t.id) })
+  assert.deepEqual(aimp.cmds(), ['openFile', 'insertFile'])
+  assert.equal(aimp.s.list.length, 21, 'the first track and the first 20 only')
+})
+
+test('a long list stops going in, and nothing is reopened, when AIMP plays something else meanwhile', async () => {
+  const B = String.fromCharCode(92)
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: 'L' + i, path: ['C:', 'Lib', `L${i}.flac`].join(B), cloudOnly: false }))
+  const run = async ({ startIndex = 0, away, when = 'insert' }) => {
+    const fs = fakeFs()
+    const aimp = fakeAimp(fs)
+    let inserts = 0
+    if (when === 'write') {
+      // The switch happens while the second list file is written.
+      const writeFile = fs.writeFile
+      let writes = 0
+      fs.writeFile = async (...args) => {
+        const out = await writeFile(...args)
+        if (++writes === 2) aimp.s.file = away
+        return out
+      }
+    }
+    const call = async (cmd, args) => {
+      const out = await aimp.call(cmd, args)
+      if (when === 'insert' && cmd === 'insertFile' && ++inserts === 1) aimp.s.file = away
+      return out
+    }
+    const playback = createPlayback({ call, resolveTracks: async (ids) => many.filter((t) => ids.includes(t.id)), albumTracks: async () => [], dir: DIR, fs, sleep: async () => {}, random: () => 'r' })
+    await playback.playTracks({ trackIds: many.map((t) => t.id), startIndex })
+    return aimp
+  }
+  // Another playlist that holds a later track of this list: still not ours.
+  let aimp = await run({ away: many[50].path })
+  assert.deepEqual(aimp.cmds().filter((c) => c === 'openFile' || c === 'insertFile'), ['openFile', 'insertFile'])
+  aimp = await run({ away: ELSEWHERE, when: 'write' })
+  assert.deepEqual(aimp.cmds().filter((c) => c === 'openFile' || c === 'insertFile'), ['openFile', 'insertFile'], 'checked right before it goes')
+  aimp = await run({ away: ELSEWHERE, startIndex: 30 })
+  assert.deepEqual(aimp.cmds().filter((c) => c === 'openFile' || c === 'insertFile'), ['openFile', 'insertFile'], 'no step and no reopen of track 30')
+})
+
 test('requests run one at a time', async () => {
   const { aimp, playback } = setup({ lag: 3 })
   await Promise.all([playback.playTracks({ trackIds: ['t1', 't2'] }), playback.playTracks({ trackIds: ['r1', 'r2'] })])
@@ -354,6 +419,26 @@ test('the worker hands the paths of the library to the helper', async () => {
   assert.deepEqual(aimp.s.list, paths('t1', 't2', 't3', 't5'))
   assert.equal(aimp.s.file, paths('t3')[0])
   await assert.rejects(handlers['player.playAlbum']({ albumId: 'nope' }), (e) => e.code === 'invalid')
+})
+
+test('player.playCollection plays what library.collection picks, from its first track', async () => {
+  const fs = fakeFs()
+  const aimp = fakeAimp(fs)
+  const asked = []
+  const handlers = createHandlers({
+    aimp: { request: (cmd, args) => aimp.call(cmd, args) },
+    online: { get: () => ({ online: true }) },
+    library: {
+      ...emptyLibrary(),
+      handlers: { 'library.collection': async (input) => (asked.push(input), { trackIds: ['r2', 't1'], total: 9, folder: input.folder ?? null }) },
+      trackPaths: (ids) => ids.filter((id) => ALL.some((t) => t.id === id)).map((id) => ({ id, path: ALL.find((t) => t.id === id).path, cloudOnly: false }))
+    },
+    playback: { dir: DIR, fs, sleep: async () => {} }
+  })
+  assert.deepEqual(await handlers['player.playCollection']({ folder: 'Jazz' }), { playing: 2, total: 9, folder: 'Jazz', shuffled: true })
+  assert.deepEqual(asked, [{ folder: 'Jazz', root: undefined, shuffle: undefined }])
+  assert.deepEqual(aimp.s.list, paths('r2', 't1'))
+  assert.equal((await handlers['player.playCollection']({ shuffle: false })).shuffled, false)
 })
 
 test('starting inside a list turns shuffle off while it steps and puts mute and shuffle back', async () => {

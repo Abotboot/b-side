@@ -261,8 +261,14 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
 
   // Appends `entries` (from entriesOf) to AIMP's playing list through a one-off list file, removed
   // once AIMP surely read it (it holds short-lived links).
-  async function insertCloud(entries) {
+  // `onQueue`, when given: AIMP is read once more right before /INSERT (after the list file is
+  // written), and false sends nothing (AIMP left B-Side's queue).
+  async function insertCloud(entries, { onQueue = null } = {}) {
     const file = await writeList(`${CLOUD_PREFIX}${now()}-${random()}.m3u8`, null, cloudPlaylistText(entries))
+    if (onQueue && !(await onQueue())) {
+      await drop(file)
+      return null
+    }
     try {
       await call('insertFile', { path: file }, { timeout: OPEN_TIMEOUT_MS })
     } finally {
@@ -330,6 +336,8 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
     const w = await whereAimp()
     return w.k === k ? { raw: w.raw, positionMs: w.raw.positionMs ?? 0, paused: w.raw.state === 'paused' } : null
   }
+
+  const onOurQueue = async () => (await whereAimp()).k >= 0
 
   async function whereAimp() {
     const raw = await call('state').catch(() => null)
@@ -617,8 +625,8 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       const tracks = await cloudTracks()
       if (!tracks) return
       const entries = await entriesOf(tracks.slice(next, chunkEnd(tracks, next)), next)
-      if ((await whereAimp()).k < 0) return // AIMP left B-Side's queue while the links came
-      await insertCloud(entries)
+      // AIMP left B-Side's queue while the links came: nothing is added.
+      if (!(await insertCloud(entries, { onQueue: onOurQueue }))) return
       cq.added.push(...entries.map((e) => ({ i: e.i, at: now(), aimp: e.aimp })))
     }
     await keepCloudQueue()
@@ -718,8 +726,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
             // only once that worked, so a refused request leaves nothing behind for tick().
             if (next === list.length) {
               const entries = await entriesOf(all.slice(next, chunkEnd(all, next)), next)
-              if ((await whereAimp()).k < 0) throw left()
-              await insertCloud(entries)
+              if (!(await insertCloud(entries, { onQueue: onOurQueue }))) throw left()
               cq.added.push(...entries.map((e) => ({ i: e.i, at: now(), aimp: e.aimp })))
             }
             cq.list = all

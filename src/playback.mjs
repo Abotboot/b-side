@@ -276,16 +276,16 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   // album, length), never contradicting any of them and matching at least one; among equals, the
   // nearest at or after the last one seen.
   function addedIndex(track) {
-    return candidates(track)[0] ?? -1
+    return candidates(track)[0]?.k ?? -1
   }
 
-  // Every added entry `track` could be, best first (see addedIndex).
+  // Every added entry `track` could be, as { k, off } (off: how far its length is), best first.
   function candidates(track) {
     if (!cq || !track) return []
     const file = track.fileName ?? ''
     if (file) {
       const k = cq.added.findIndex((a) => a.aimp && samePath(a.aimp, file))
-      return k < 0 ? [] : [k]
+      return k < 0 ? [] : [{ k, off: 0 }]
     }
     const n = Number(track.trackNumber) || null
     const disc = Number(track.disc) || null
@@ -320,7 +320,6 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         const [x, y] = [rank(a), rank(b)]
         return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
       })
-      .map((h) => h.k)
   }
 
   // AIMP's track now, and the cloud queue's entry it plays (-1: not B-Side's queue). Read again right
@@ -406,9 +405,9 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       const track = raw?.running && raw.track?.active ? raw.track : null
       if (track && raw.state !== 'stopped' && !isStub(track.fileName)) {
         const maybe = candidates(track)
-        // On it (or it could be it: an ambiguous link trusts the steps), or a link AIMP has not
-        // read the tags of yet.
-        const at = maybe.includes(k) ? k : (maybe[0] ?? -1)
+        // On it, or tied with the best match on the evidence, or a match whose length is unknown
+        // (nothing to say it is not: the steps are trusted), or a link AIMP has not read yet.
+        const at = maybe.some((m) => m.k === k && (m.off === maybe[0].off || m.off === Infinity)) ? k : (maybe[0]?.k ?? -1)
         if (at === k || (at < 0 && !track.fileName && !track.trackNumber)) {
           // On it, or a link AIMP has not read the tags of yet: trust the steps.
           if (at === k) cq.last = k

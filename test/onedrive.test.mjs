@@ -762,6 +762,15 @@ test('a OneDrive link is told apart by album and length when numbers repeat or a
   twins[0].durationMs = null
   await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
   assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180300 }), 'q1')
+  // A Next that does not advance, between two tracks 1 s apart: B-Side notices and steps again.
+  twins[0].durationMs = 180000
+  twins[1].durationMs = 181000
+  const aimp3 = fakeAimp({ albumOf: () => 'Same', numberOf: () => 1, msOf: (u) => (u.includes('q1') ? 181000 : 180000) })
+  let skipOne = 2 // the stub's Next lands on p1; the next one is lost
+  const call3 = async (cmd, args) => (cmd === 'next' && --skipOne === 0 ? true : aimp3.call(cmd, args))
+  const p3 = createPlayback({ call: call3, resolveTracks: async () => twins, albumTracks: async () => twins, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await p3.playTracks({ trackIds: ['p1', 'q1'], startIndex: 1 })
+  assert.match(aimp3.s.list[aimp3.s.idx], /q1/)
 })
 
 test('a rebuild or a "play next" never replaces a playlist AIMP switched to while the links came', async () => {

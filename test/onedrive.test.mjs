@@ -842,7 +842,18 @@ test('B-Side’s own link without tags yet counts as its own; a switch after the
   const p2 = createPlayback({ call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
   await assert.rejects(p2.playAlbum({ albumId: 'l1', trackId: 't2' }), { code: 'aimp_error' })
   assert.deepEqual(sent, [])
-  assert.deepEqual(aimp.s.list, [mine])
+  assert.deepEqual(aimp.s.list, [mine])  // Someone else's web stream with tags that match none of B-Side's links gets no Next.
+  const radio = (u) => u.includes('radio.example')
+  const other = fakeAimp({ numberOf: (u) => (radio(u) ? 9 : numberIn(u)), albumOf: (u) => (radio(u) ? 'Elsewhere' : '') })
+  let n3 = 0
+  const call3 = async (cmd, args) => {
+    const out = await other.call(cmd, args)
+    if (cmd === 'next' && ++n3 === 2) Object.assign(other.s, { list: ['https://radio.example/live.flac'], idx: 0, state: 'playing' })
+    return out
+  }
+  const p3 = createPlayback({ call: call3, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(p3.playAlbum({ albumId: 'l1', trackId: 't3' }), { code: 'aimp_error' })
+  assert.equal(n3, 2, 'no third Next into the stream')
 })
 
 test('a refused "add to the end" leaves nothing behind for a later look', async () => {

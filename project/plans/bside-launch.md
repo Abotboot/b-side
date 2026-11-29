@@ -92,7 +92,7 @@ Phase 1
 - [ ] PR #34 (open, CI green at 8d6dc13): merge, tag v2.5.0, release with helper assets (pins match: CI step ok); catalog lists it.
 - [ ] Owner's plugin updated to 2.5.0 and opening; Agent skill on for him; DJ verified there.
 - [ ] AIMP left as found: it was closed at the start; backup of AIMP.ini and PLS in scratch/aimp-backup
-      (restore AIMP.ini with Playlist.Storage keeping only Default and Hi-Fi Collection, volume 64,
+      (restore AIMP.ini with Playlist.Storage keeping only Default and the owner's own collection tab, volume 64,
       unmuted; test tabs cloud3, mc, My Clouds (2), 5 x B-Side-Cloud dropped); dev plugin
       local.b-side unloaded and its settings back; the dev-written skill files in ~/.claude/skills/b-side
       and ~/.agents/skills/b-side removed before the owner's install writes its own; repo only `main`;

@@ -399,9 +399,11 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       const onOurs = async () => {
         const r = await call('state').catch(() => null)
         const t = r?.running && r.track?.active ? r.track : null
-        // A link AIMP names no file for is one of B-Side's even before its tags are read (the
-        // person's own files and AIMP's own lists always have a name).
-        return Boolean(t && (isStub(t.fileName) || !t.fileName || addedIndex(t) >= 0))
+        if (!t) return false
+        if (isStub(t.fileName) || addedIndex(t) >= 0) return true
+        // No name and nothing to compare yet (no number, album or length): one of B-Side's links
+        // whose tags AIMP has not read. With tags that match none of them, it is not B-Side's.
+        return !t.fileName && !Number(t.trackNumber) && !t.album && !Number(t.durationMs)
       }
       // From the silence, the chosen entry is k + 1 steps away.
       for (let step = 0; step <= k; step++) {
@@ -417,7 +419,10 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       // Seek and pause go only to B-Side's own track, checked once more.
       if ((resumeMs > 1000 || paused) && !(await onOurs())) throw changed()
       if (resumeMs > 1000) await call('seek', { positionMs: resumeMs }).catch(() => {})
-      if (paused) await call('pause', {}).catch(() => {})
+      if (paused) {
+        if (!(await onOurs())) throw changed()
+        await call('pause', {}).catch(() => {})
+      }
     } finally {
       if (restore.shuffle) await call('shuffle', { on: true }).catch(() => {})
       if (!restore.mute) await call('mute', { on: false }).catch(() => {})

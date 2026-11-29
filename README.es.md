@@ -4,16 +4,16 @@
 
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
-<p align="center"><b>Tu propia música, dentro de Orca.</b><br>
-Escucha tu colección, en tu PC con Windows o en tu OneDrive, desde la barra lateral de Orca, con letras sincronizadas y tres aspectos, y deja que cualquier agente sea tu DJ.<br>Suena en AIMP, un reproductor gratuito.</p>
+<p align="center"><b>Escucha y maneja tu propia colección de música desde Orca mientras construyes con agentes.</b><br>
+En tu PC con Windows o en tu OneDrive, con letras sincronizadas, tres aspectos y un DJ que maneja cualquier agente.<br>Suena en AIMP, un reproductor gratuito.</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="Una ventana de editor con B-Side en su barra lateral reproduciendo una canción de demostración con letra sincronizada: el aspecto CD toma los colores de dos portadas, luego Vinilo y Casete, cada uno con su logo girando">
 </p>
 
 <p align="center">
-  <a href="https://github.com/icaceresc/b-side/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/icaceresc/b-side/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Windows 10 y 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square">
+  <a href="https://github.com/icaceresc/b-side/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/icaceresc/b-side?sort=semver&style=flat-square&label=version&color=0078D4"></a>
+  <a href="https://orca.dev/plugins/icaceresc.b-side"><img alt="En el catálogo de plugins de Orca" src="https://img.shields.io/badge/Orca-plugin%20catalog-2da44e?style=flat-square"></a>
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/license-MIT-6e7781?style=flat-square"></a>
 </p>
 

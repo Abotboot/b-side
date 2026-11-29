@@ -4,16 +4,16 @@
 
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
-<p align="center"><b>あなた自身の音楽を、Orca の中で。</b><br>
-Windows PC や OneDrive にあるコレクションを Orca のサイドバーで聴けます。<br>同期歌詞と 3 つのスキン、そしてどのエージェントでも DJ になれます。再生は無料プレーヤーの AIMP が担当します。</p>
+<p align="center"><b>エージェントと開発しながら、自分の音楽コレクションを Orca で聴いて管理できます。</b><br>
+Windows PC でも OneDrive でも、同期歌詞と 3 つのスキン、どのエージェントでも操れる DJ 付き。<br>再生は無料プレーヤーの AIMP が担当します。</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="サイドバーに B-Side を表示したエディターのウィンドウ。デモ曲を同期歌詞つきで再生し、CD スキンが 2 枚のジャケットの色に変わり、続いてレコード、カセットに切り替わる。どのロゴも回転している">
 </p>
 
 <p align="center">
-  <a href="https://github.com/icaceresc/b-side/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/icaceresc/b-side/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Windows 10 と 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square">
+  <a href="https://github.com/icaceresc/b-side/releases/latest"><img alt="最新バージョン" src="https://img.shields.io/github/v/release/icaceresc/b-side?sort=semver&style=flat-square&label=version&color=0078D4"></a>
+  <a href="https://orca.dev/plugins/icaceresc.b-side"><img alt="Orca のプラグインカタログに掲載" src="https://img.shields.io/badge/Orca-plugin%20catalog-2da44e?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT ライセンス" src="https://img.shields.io/badge/license-MIT-6e7781?style=flat-square"></a>
 </p>
 

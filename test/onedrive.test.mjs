@@ -755,6 +755,13 @@ test('a OneDrive link is told apart by album and length when numbers repeat or a
   await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
   assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 181000 }), 'q1')
   assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180000 }), 'p1')
+  // 300 ms apart: the exact length still wins; an unknown length never beats a known one.
+  twins[1].durationMs = 180300
+  await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180300 }), 'q1')
+  twins[0].durationMs = null
+  await p2.playTracks({ trackIds: ['p1', 'q1'], startIndex: 0 })
+  assert.equal(p2.cloudGuess({ trackNumber: 1, album: 'Same', durationMs: 180300 }), 'q1')
 })
 
 test('a rebuild or a "play next" never replaces a playlist AIMP switched to while the links came', async () => {
@@ -822,6 +829,11 @@ test('Disconnect forgets the cloud play queue (its ids and album names)', async 
   await playback.forgetCloud()
   assert.equal((await readdir(dir)).includes('cloud-queue.json'), false)
   assert.equal(playback.cloudGuess({ trackNumber: 1 }), null)
+  // Disconnect while a play is under way: the play cannot write the queue back after it.
+  const playing = playback.playAlbum({ albumId: 'l1' })
+  const forgot = playback.forgetCloud()
+  await Promise.all([playing, forgot])
+  assert.equal((await readdir(dir)).includes('cloud-queue.json'), false)
 })
 
 test('links that would expire during a long pause are replaced, and AIMP stays paused where it was', async () => {

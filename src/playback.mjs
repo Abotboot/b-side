@@ -276,9 +276,17 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   // album, length), never contradicting any of them and matching at least one; among equals, the
   // nearest at or after the last one seen.
   function addedIndex(track) {
-    if (!cq || !track) return -1
+    return candidates(track)[0] ?? -1
+  }
+
+  // Every added entry `track` could be, best first (see addedIndex).
+  function candidates(track) {
+    if (!cq || !track) return []
     const file = track.fileName ?? ''
-    if (file) return cq.added.findIndex((a) => a.aimp && samePath(a.aimp, file))
+    if (file) {
+      const k = cq.added.findIndex((a) => a.aimp && samePath(a.aimp, file))
+      return k < 0 ? [] : [k]
+    }
     const n = Number(track.trackNumber) || null
     const disc = Number(track.disc) || null
     const album = fold(track.album)
@@ -301,15 +309,18 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         if (Math.abs(t.durationMs - ms) > 2500) continue
         agree++
       }
-      if (agree) hits.push({ k, off: ms && t.durationMs > 0 ? Math.abs(t.durationMs - ms) : 0 })
+      if (agree) hits.push({ k, off: ms && t.durationMs > 0 ? Math.abs(t.durationMs - ms) : Infinity })
     }
-    if (hits.length <= 1) return hits.length ? hits[0].k : -1
-    // The closest length first (AIMP's helper reports no disc number), then the nearest at or after
-    // the last entry seen.
-    const best = Math.min(...hits.map((h) => h.off))
-    const close = hits.filter((h) => h.off - best < 400).map((h) => h.k)
+    // The closest known length first (AIMP's helper reports no disc number; an unknown length comes
+    // last), then the nearest at or after the last entry seen.
     const from = Math.max(cq.last, 0)
-    return close.find((k) => k >= from) ?? close[close.length - 1]
+    const rank = (h) => [h.off, h.k >= from ? h.k - from : Infinity, -h.k]
+    return hits
+      .sort((a, b) => {
+        const [x, y] = [rank(a), rank(b)]
+        return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+      })
+      .map((h) => h.k)
   }
 
   // AIMP's track now, and the cloud queue's entry it plays (-1: not B-Side's queue). Read again right
@@ -318,7 +329,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   // A playCloud guard: AIMP still plays added entry `k`; it brings the position and pause to keep.
   const stillOn = (k) => async () => {
     const w = await whereAimp()
-    return w.k === k ? { positionMs: w.raw.positionMs ?? 0, paused: w.raw.state === 'paused' } : null
+    return w.k === k ? { raw: w.raw, positionMs: w.raw.positionMs ?? 0, paused: w.raw.state === 'paused' } : null
   }
 
   async function whereAimp() {
@@ -339,20 +350,23 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
     let k = entries.findIndex((e) => e.i >= start)
     if (k < 0) k = entries.length - 1
     const stub = await stubFile()
-    // A guard may also bring where AIMP is now (it was read after the links came).
-    const g = guard ? await guard() : true
-    if (!g) return { ok: false, skipped: true }
-    if (typeof g === 'object') {
+    // The last read of AIMP before its playlist is replaced: the guard's own (after the links came),
+    // used as it is, with no other read in between. AIMP has no atomic "replace if unchanged", so
+    // only the mute command stands between this read and the open.
+    let raw
+    if (guard) {
+      const g = await guard()
+      if (!g) return { ok: false, skipped: true }
+      raw = g.raw
       resumeMs = g.positionMs ?? resumeMs
       paused = g.paused ?? paused
-    }
-    const raw = await call('state').catch(() => null)
+    } else raw = await call('state').catch(() => null)
     const restore = { mute: Boolean(raw?.mute), shuffle: Boolean(raw?.shuffle), running: Boolean(raw?.running) }
+    const before = raw?.running ? { file: raw.track?.active ? (raw.track.fileName ?? '') : '', state: raw.state, positionMs: raw.positionMs ?? 0 } : null
     try {
       if (restore.running && !restore.mute) await call('mute', { on: true })
-      if (restore.shuffle) await call('shuffle', { on: false })
-      const before = await state()
       await call('openFile', { path: stub }, { timeout: OPEN_TIMEOUT_MS })
+      if (restore.shuffle) await call('shuffle', { on: false })
       await started(stub, before)
       // AIMP was closed: it started with the silence, and is muted only now.
       if (!restore.running) {
@@ -391,7 +405,10 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       const raw = await call('state').catch(() => null)
       const track = raw?.running && raw.track?.active ? raw.track : null
       if (track && raw.state !== 'stopped' && !isStub(track.fileName)) {
-        const at = addedIndex(track)
+        const maybe = candidates(track)
+        // On it (or it could be it: an ambiguous link trusts the steps), or a link AIMP has not
+        // read the tags of yet.
+        const at = maybe.includes(k) ? k : (maybe[0] ?? -1)
         if (at === k || (at < 0 && !track.fileName && !track.trackNumber)) {
           // On it, or a link AIMP has not read the tags of yet: trust the steps.
           if (at === k) cq.last = k
@@ -622,12 +639,14 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
   return {
     restored,
     /** Forgets the cloud queue and deletes its files (Disconnect): ids, album names, any list left. */
-    async forgetCloud() {
-      await restored
-      cq = null
-      await fs.unlink(join(dir, CLOUD_QUEUE_FILE)).catch(() => {})
-      await cleanCloudLists(dir, fs)
-    },
+    forgetCloud: () =>
+      // After any play or look under way (they could write the queue file again), never during one.
+      serial(async () => {
+        await restored
+        cq = null
+        await fs.unlink(join(dir, CLOUD_QUEUE_FILE)).catch(() => {})
+        await cleanCloudLists(dir, fs)
+      }),
     /**
      * The B-Side cloud track AIMP plays when it reports no file name (a web address, AIMP 4.60):
      * the one of the cloud queue with AIMP's track number (and disc), or null when unsure.

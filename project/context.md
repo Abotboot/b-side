@@ -1,6 +1,6 @@
 # b-side project context
 
-active_plan: project/plans/bside-launch.md
+active_plan: project/plans/bside-clouds.md
 
 - The plugin lives at the repository root (`orca-plugin.json`), so Orca installs it with
   `orca plugin install icaceresc/b-side` and the install key is `icaceresc.b-side`.
@@ -65,3 +65,13 @@ active_plan: project/plans/bside-launch.md
   resolves only folders opened in AIMP. AIMP reports no file name for a link: the playing track is
   found by track number in the cloud queue (`queue\cloud-queue.json`, ids only). Sign-in and
   folders are per PC and per plugin install.
+- 2.5.0 (project/plans/bside-launch.md): OneDrive queues play in AIMP's one playlist (B-Side's
+  silent `queue\B-Side.wav` opened first, links appended with /INSERT, Next to the chosen track,
+  muted), in ~40-minute chunks of links renewed by `tick()` (from each panel state request and the
+  worker's 5 s status timer); AIMP is re-read right before any change to its playlist. A library
+  folder that is the PC's synced copy of a connected OneDrive folder (same account: registry cid =
+  folder id prefix) shows once. The DJ for agents (src/agent.mjs) answers on 127.0.0.1:47729
+  (/dj/{tool}, and /mcp for when Orca turns plugin MCP servers on: off in 1.4.280); setting
+  `agentAccess` (on) opens it, `agentSkill` (off) writes the skill (src/agent-skill.mjs; add the old
+  text's hash to PAST_SKILLS whenever skillText changes). A status bar item keeps the worker running.
+  Needs Orca 1.4.276. Phase 2 (Dropbox, Google Drive): project/plans/bside-clouds.md.

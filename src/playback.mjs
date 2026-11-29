@@ -399,7 +399,9 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       const onOurs = async () => {
         const r = await call('state').catch(() => null)
         const t = r?.running && r.track?.active ? r.track : null
-        return Boolean(t && (isStub(t.fileName) || addedIndex(t) >= 0))
+        // A link AIMP names no file for is one of B-Side's even before its tags are read (the
+        // person's own files and AIMP's own lists always have a name).
+        return Boolean(t && (isStub(t.fileName) || !t.fileName || addedIndex(t) >= 0))
       }
       // From the silence, the chosen entry is k + 1 steps away.
       for (let step = 0; step <= k; step++) {
@@ -412,6 +414,8 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
       }
       await settleOn(k)
       await drop(list) // AIMP plays from it: read
+      // Seek and pause go only to B-Side's own track, checked once more.
+      if ((resumeMs > 1000 || paused) && !(await onOurs())) throw changed()
       if (resumeMs > 1000) await call('seek', { positionMs: resumeMs }).catch(() => {})
       if (paused) await call('pause', {}).catch(() => {})
     } finally {
@@ -441,7 +445,7 @@ export function createPlayback({ call, resolveTracks, albumTracks, cloudEntry = 
         if (at >= 0 && steps < 12) {
           steps++
           await call(at < k ? 'next' : 'previous', {})
-        } else if (at < 0) return // not ours: someone else changed AIMP's track
+        } else if (at < 0) throw codedError('aimp_error', 'AIMP switched to something else while B-Side started the queue')
       }
       await sleep(250)
     }

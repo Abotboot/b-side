@@ -820,6 +820,31 @@ test('a play started from OneDrive stops if AIMP switches to something else befo
   assert.equal(aimp.s.mute, false, 'unmuted again')
 })
 
+test('B-Side’s own link without tags yet counts as its own; a switch after the last Next is refused', async () => {
+  const dir = await tempDir()
+  const album = cloudAlbum(4)
+  // Links report nothing (no name, no number) until they play a moment: the steps go on.
+  const quiet = fakeAimp()
+  const p1 = createPlayback({ call: quiet.call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await p1.playAlbum({ albumId: 'l1', trackId: 't3' })
+  assert.match(playing(quiet), /03_T3/)
+  // The person opens their own file right after the last Next: refused, no seek or pause to it.
+  const aimp = fakeAimp({ numberOf: numberIn })
+  const mine = ['C:', 'Music', 'mine.flac'].join(String.fromCharCode(92))
+  let nexts = 0
+  const sent = []
+  const call = async (cmd, args) => {
+    const out = await aimp.call(cmd, args)
+    if (cmd === 'next' && ++nexts === 2) Object.assign(aimp.s, { list: [mine], idx: 0, state: 'playing' })
+    if (cmd === 'seek' || cmd === 'pause') sent.push(cmd)
+    return out
+  }
+  const p2 = createPlayback({ call, resolveTracks: async () => album, albumTracks: async () => album, cloudEntry: async (p) => link(p), dir, sleep: noSleep, later: () => {} })
+  await assert.rejects(p2.playAlbum({ albumId: 'l1', trackId: 't2' }), { code: 'aimp_error' })
+  assert.deepEqual(sent, [])
+  assert.deepEqual(aimp.s.list, [mine])
+})
+
 test('a refused "add to the end" leaves nothing behind for a later look', async () => {
   const dir = await tempDir()
   const aimp = fakeAimp({ numberOf: numberIn })

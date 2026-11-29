@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.2
+
+### Changed
+
+- **What B-Side is for, first.** The README (six languages) and the catalog description now open
+  with it: listen to and manage your own music collection from Orca while you build with agents.
+- **README badges a user can use:** the latest version, B-Side's page in Orca's plugin catalog and
+  the licence. The CI and Windows badges are gone (Windows is still named right below).
+
 ## 2.5.1
 
 ### Fixed

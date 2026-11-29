@@ -4,16 +4,16 @@
 
 <h1 align="center"><img src="docs/icon.png" width="72" height="72" alt=""><br>B-Side</h1>
 
-<p align="center"><b>你自己的音乐，就在 Orca 里。</b><br>
-在 Orca 的侧边栏收听你 Windows 电脑或 OneDrive 中的收藏，带同步歌词和三种皮肤，还能让任何智能体当你的 DJ。<br>播放由免费播放器 AIMP 完成。</p>
+<p align="center"><b>一边和智能体一起开发，一边在 Orca 里收听和管理你自己的音乐收藏。</b><br>
+音乐在 Windows 电脑上或 OneDrive 里都行，带同步歌词、三种皮肤，以及任何智能体都能操控的 DJ。<br>播放由免费播放器 AIMP 完成。</p>
 
 <p align="center">
   <img src="docs/hero.webp" width="100%" alt="一个编辑器窗口，侧边栏里是 B-Side，正在播放带同步歌词的演示曲目：CD 皮肤先后换上两张封面的颜色，接着是黑胶和磁带，每套皮肤的标志都在转动">
 </p>
 
 <p align="center">
-  <a href="https://github.com/icaceresc/b-side/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/icaceresc/b-side/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="Windows 10 和 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square">
+  <a href="https://github.com/icaceresc/b-side/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/icaceresc/b-side?sort=semver&style=flat-square&label=version&color=0078D4"></a>
+  <a href="https://orca.dev/plugins/icaceresc.b-side"><img alt="已收录于 Orca 插件目录" src="https://img.shields.io/badge/Orca-plugin%20catalog-2da44e?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-6e7781?style=flat-square"></a>
 </p>
 

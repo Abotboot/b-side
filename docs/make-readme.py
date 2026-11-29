@@ -21,7 +21,7 @@ T = {
     tag="Your music library, in Orca's sidebar.",
     sub="Browse, search and play the music on your Windows PC or in your OneDrive, with synced lyrics and three skins. Plays through AIMP, a free player.",
     hero_alt="An editor window with B-Side in its sidebar, playing a demo track with synced lyrics: the CD skin takes the colours of two covers, then Vinyl and Cassette, each with its logo turning",
-    win_alt="Windows 10 and 11", lic_alt="MIT license",
+    lic_alt="MIT license",
     b1="Your whole collection, a keystroke away",
     b1t="Artists, albums, tracks and genres from your own folders, with covers and the format read from\neach file (FLAC · 24-bit · 96&nbsp;kHz). Press `/` or `Ctrl+K` and type: `rio` finds *Río*.",
     b1a="The panel dragged wide: a grid of demo albums beside Playing with synced lyrics",
@@ -49,7 +49,7 @@ T = {
     tag="Tu biblioteca de música, en la barra lateral de Orca.",
     sub="Explora, busca y reproduce la música de tu PC con Windows o de tu OneDrive, con letras sincronizadas y tres aspectos. Suena a través de AIMP, un reproductor gratuito.",
     hero_alt="Una ventana de editor con B-Side en su barra lateral reproduciendo una canción de demostración con letra sincronizada: el aspecto CD toma los colores de dos portadas, luego Vinilo y Casete, cada uno con su logo girando",
-    win_alt="Windows 10 y 11", lic_alt="Licencia MIT",
+    lic_alt="Licencia MIT",
     b1="Toda tu colección, a una tecla de distancia",
     b1t="Artistas, álbumes, canciones y géneros de tus propias carpetas, con portadas y el formato leído\nde cada archivo (FLAC · 24&nbsp;bits · 96&nbsp;kHz). Pulsa `/` o `Ctrl+K` y escribe: `rio` encuentra *Río*.",
     b1a="El panel ensanchado: una cuadrícula de álbumes de demostración junto a Sonando con letra sincronizada",
@@ -77,7 +77,7 @@ T = {
     tag="Deine Musiksammlung in Orcas Seitenleiste.",
     sub="Stöbere, suche und spiele die Musik auf deinem Windows-PC oder in deinem OneDrive, mit synchronisierten Songtexten und drei Skins. Abgespielt mit AIMP, einem kostenlosen Player.",
     hero_alt="Ein Editorfenster mit B-Side in der Seitenleiste, das einen Demo-Titel mit synchronisiertem Songtext spielt: der Skin CD nimmt die Farben zweier Cover an, dann folgen Vinyl und Kassette, jeweils mit drehendem Logo",
-    win_alt="Windows 10 und 11", lic_alt="MIT-Lizenz",
+    lic_alt="MIT-Lizenz",
     b1="Deine ganze Sammlung, einen Tastendruck entfernt",
     b1t="Interpreten, Alben, Titel und Genres aus deinen eigenen Ordnern, mit Covern und dem aus jeder\nDatei gelesenen Format (FLAC · 24&nbsp;Bit · 96&nbsp;kHz). Drück `/` oder `Strg+K` und tippe: `rio` findet *Río*.",
     b1a="Das verbreiterte Panel: ein Raster von Demo-Alben neben der Wiedergabe mit synchronisiertem Songtext",
@@ -105,7 +105,7 @@ T = {
     tag="あなたの音楽ライブラリを、Orca のサイドバーに。",
     sub="Windows PC や OneDrive にある音楽を見て、探して、再生。同期歌詞と 3 つのスキン付き。再生は無料のプレーヤー AIMP が担当します。",
     hero_alt="サイドバーに B-Side を表示したエディターのウィンドウ。デモ曲を同期歌詞つきで再生し、CD スキンが 2 枚のジャケットの色に変わり、続いてレコード、カセットに切り替わる。どのロゴも回転している",
-    win_alt="Windows 10 と 11", lic_alt="MIT ライセンス",
+    lic_alt="MIT ライセンス",
     b1="コレクション全体を、キーひとつで",
     b1t="自分のフォルダーにあるアーティスト、アルバム、曲、ジャンルを、ジャケットと各ファイルから読んだ\nフォーマット（FLAC · 24&nbsp;ビット · 96&nbsp;kHz）とともに表示。`/` か `Ctrl+K` を押して入力すれば、`rio` で *Río* が見つかります。",
     b1a="幅を広げたパネル。デモアルバムのグリッドの横に、同期歌詞つきの再生画面",
@@ -133,7 +133,7 @@ T = {
     tag="你的音乐库，就在 Orca 的侧边栏。",
     sub="浏览、搜索并播放 Windows 电脑或 OneDrive 中的音乐，带同步歌词和三套皮肤。由免费播放器 AIMP 负责播放。",
     hero_alt="一个编辑器窗口，侧边栏里是 B-Side，正在播放带同步歌词的演示曲目：CD 皮肤先后换上两张封面的颜色，接着是黑胶和磁带，每套皮肤的标志都在转动",
-    win_alt="Windows 10 和 11", lic_alt="MIT 许可证",
+    lic_alt="MIT 许可证",
     b1="整个收藏，一键可达",
     b1t="来自你自己文件夹的艺术家、专辑、曲目和流派，带封面，以及从每个文件读取的格式（FLAC · 24&nbsp;位 · 96&nbsp;kHz）。\n按 `/` 或 `Ctrl+K` 输入即可搜索：输入 `rio` 就能找到 *Río*。",
     b1a="拉宽的面板：演示专辑网格，旁边是带同步歌词的正在播放",
@@ -161,7 +161,7 @@ T = {
     tag="Ваша медиатека — в боковой панели Orca.",
     sub="Просматривайте, ищите и слушайте музыку со своего ПК с Windows или из OneDrive, с синхронным текстом песен и тремя оформлениями. Играет через AIMP — бесплатный плеер.",
     hero_alt="Окно редактора с B-Side в боковой панели: играет демо-трек с синхронным текстом, оформление CD принимает цвета двух обложек, затем Винил и Кассета, и у каждого вращается логотип",
-    win_alt="Windows 10 и 11", lic_alt="Лицензия MIT",
+    lic_alt="Лицензия MIT",
     b1="Вся коллекция — в одно нажатие",
     b1t="Исполнители, альбомы, треки и жанры из ваших папок, с обложками и форматом, прочитанным из каждого\nфайла (FLAC · 24&nbsp;бита · 96&nbsp;кГц). Нажмите `/` или `Ctrl+K` и печатайте: `rio` находит *Río*.",
     b1a="Расширенная панель: сетка демо-альбомов рядом с экраном воспроизведения и синхронным текстом",
@@ -191,8 +191,9 @@ T = {
 # agent can drive). Merged over T; the rest of T stays as it was.
 U = {
 'en': dict(
-    tag="Your own music, inside Orca.",
-    sub="Listen to your collection on your Windows PC or in your OneDrive from Orca's sidebar, with synced lyrics and three skins, and let any agent be your DJ. AIMP, a free player, does the playing.",
+    tag="Listen to and manage your own music collection from Orca while you build with agents.",
+    sub="On your Windows PC or in your OneDrive, with synced lyrics, three skins and a DJ any agent can drive. AIMP, a free player, does the playing.",
+    ver_alt="Latest version", cat_alt="In Orca's plugin catalog",
     b3t="CD wears the colours of every cover on a deep black, Vinyl is leather and quiet gold, Cassette is an 80s tape\ndeck in pixels. Press the logo to pick one. The logo plays along: the disc spins, the tonearm lifts when you\npause, the reels turn only while the music plays.",
     b5t="Connect your personal OneDrive from the panel with a code you approve on Microsoft's page, from any\ndevice. Its albums join the library with covers, artist pictures and lyrics, searchable at once, and\nplay in AIMP streamed: nothing is written to disk. Read only.",
     b5a="Connecting OneDrive with a code, the connected folder, and the library playing a track from OneDrive",
@@ -202,8 +203,9 @@ U = {
     contrib="Open source (MIT): ideas and help are welcome, see [how to contribute](CONTRIBUTING.md).",
     dj_link=('dj', 'The DJ for agents')),
 'es': dict(
-    tag="Tu propia música, dentro de Orca.",
-    sub="Escucha tu colección, en tu PC con Windows o en tu OneDrive, desde la barra lateral de Orca, con letras sincronizadas y tres aspectos, y deja que cualquier agente sea tu DJ. Suena en AIMP, un reproductor gratuito.",
+    tag="Escucha y maneja tu propia colección de música desde Orca mientras construyes con agentes.",
+    sub="En tu PC con Windows o en tu OneDrive, con letras sincronizadas, tres aspectos y un DJ que cualquier agente puede manejar. Suena en AIMP, un reproductor gratuito.",
+    ver_alt="Última versión", cat_alt="En el catálogo de plugins de Orca",
     b3t="CD se viste con los colores de cada portada sobre un negro profundo, Vinilo es cuero y oro sobrio, Casete es\nuna casetera de los 80 en píxeles. Toca el logo para elegir uno. El logo acompaña: el disco gira, la púa se\nlevanta al pausar y los carretes giran solo mientras suena la música.",
     b5t="Conecta tu OneDrive personal desde el panel con un código que apruebas en la página de Microsoft,\ndesde cualquier dispositivo. Sus álbumes entran a la biblioteca con portadas, fotos de artista y\nletras, se buscan al instante y suenan en AIMP en streaming: no se escribe nada en el disco. Solo lectura.",
     b5a="Conectar OneDrive con un código, la carpeta conectada y la biblioteca reproduciendo un tema de OneDrive",
@@ -213,8 +215,9 @@ U = {
     contrib="Código abierto (MIT): las ideas y la ayuda son bienvenidas, mira [cómo contribuir](CONTRIBUTING.md).",
     dj_link=('dj', 'El DJ para agentes')),
 'de': dict(
-    tag="Deine eigene Musik, mitten in Orca.",
-    sub="Hör deine Sammlung auf deinem Windows-PC oder in deinem OneDrive aus Orcas Seitenleiste, mit synchronen Songtexten und drei Skins, und lass jeden Agenten deinen DJ sein. Abgespielt wird sie von AIMP, einem kostenlosen Player.",
+    tag="Hör und verwalte deine eigene Musiksammlung in Orca, während du mit Agenten entwickelst.",
+    sub="Auf deinem Windows-PC oder in deinem OneDrive, mit synchronen Songtexten, drei Skins und einem DJ, den jeder Agent bedienen kann. Abgespielt wird sie von AIMP, einem kostenlosen Player.",
+    ver_alt="Neueste Version", cat_alt="Im Plugin-Katalog von Orca",
     b3t="CD trägt die Farben jedes Covers auf tiefem Schwarz, Vinyl ist Leder und dezentes Gold, Kassette ein Tapedeck\nder 80er in Pixeln. Drück aufs Logo, um einen zu wählen. Das Logo spielt mit: die Scheibe dreht sich, der\nTonarm hebt sich bei Pause, die Spulen drehen sich nur, solange Musik läuft.",
     b5t="Verbinde dein persönliches OneDrive im Panel mit einem Code, den du auf Microsofts Seite bestätigst,\nvon jedem Gerät aus. Seine Alben kommen mit Covern, Künstlerbildern und Songtexten in die Bibliothek,\nsofort durchsuchbar, und laufen in AIMP als Stream: nichts wird auf die Platte geschrieben. Nur lesend.",
     b5a="OneDrive mit einem Code verbinden, der verbundene Ordner und die Bibliothek, die einen Titel aus OneDrive spielt",
@@ -224,8 +227,9 @@ U = {
     contrib="Open Source (MIT): Ideen und Hilfe sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).",
     dj_link=('dj', 'Der DJ für Agenten')),
 'ja': dict(
-    tag="あなた自身の音楽を、Orca の中で。",
-    sub="Windows PC や OneDrive にあるコレクションを Orca のサイドバーで聴けます。同期歌詞と 3 つのスキン、そしてどのエージェントでも DJ になれます。再生は無料プレーヤーの AIMP が担当します。",
+    tag="エージェントと開発しながら、自分の音楽コレクションを Orca で聴いて管理できます。",
+    sub="Windows PC でも OneDrive でも、同期歌詞と 3 つのスキン、どのエージェントでも操れる DJ 付き。再生は無料プレーヤーの AIMP が担当します。",
+    ver_alt="最新バージョン", cat_alt="Orca のプラグインカタログに掲載",
     b3t="CD は深い黒の上にジャケットごとの色をまとい、レコードは革と落ち着いた金、カセットは 80 年代のテープデッキをピクセルで。\nロゴを押してスキンを選びます。ロゴも一緒に動きます。ディスクが回り、一時停止でトーンアームが上がり、リールは再生中だけ回ります。",
     b5t="パネルから個人用 OneDrive をつなぎます。どの端末でも Microsoft のページでコードを承認するだけ。アルバムはジャケット、\nアーティスト画像、歌詞とともにライブラリに加わり、すぐに検索でき、AIMP でストリーミング再生されます。ディスクには何も書き込みません。読み取り専用です。",
     b5a="コードで OneDrive をつなぐ画面、接続済みのフォルダー、OneDrive の曲を再生中のライブラリ",
@@ -235,8 +239,9 @@ U = {
     contrib="オープンソース（MIT）です。アイデアや協力を歓迎します：[貢献の方法](CONTRIBUTING.md)。",
     dj_link=('dj', 'エージェント用 DJ')),
 'zh': dict(
-    tag="你自己的音乐，就在 Orca 里。",
-    sub="在 Orca 的侧边栏收听你 Windows 电脑或 OneDrive 中的收藏，带同步歌词和三种皮肤，还能让任何智能体当你的 DJ。播放由免费播放器 AIMP 完成。",
+    tag="一边和智能体一起开发，一边在 Orca 里收听和管理你自己的音乐收藏。",
+    sub="音乐在 Windows 电脑上或 OneDrive 里都行，带同步歌词、三种皮肤，以及任何智能体都能操控的 DJ。播放由免费播放器 AIMP 完成。",
+    ver_alt="最新版本", cat_alt="已收录于 Orca 插件目录",
     b3t="CD 在深黑底色上披上每张封面的颜色，黑胶是皮革与低调的金色，磁带是像素风的 80 年代卡座。点一下标志即可选择皮肤。\n标志也会随音乐而动：唱片旋转，暂停时唱臂抬起，磁带轮只在播放时转动。",
     b5t="在面板里连接你的个人 OneDrive：在任何设备上打开 Microsoft 的页面批准一个代码即可。其中的专辑会带着封面、\n艺人照片和歌词加入音乐库，立即可搜索，并在 AIMP 中串流播放：不往磁盘写入任何内容。只读。",
     b5a="用代码连接 OneDrive、已连接的文件夹，以及正在播放 OneDrive 曲目的音乐库",
@@ -246,8 +251,9 @@ U = {
     contrib="开源（MIT）：欢迎提出想法和参与贡献，参见[如何贡献](CONTRIBUTING.md)。",
     dj_link=('dj', '智能体 DJ')),
 'ru': dict(
-    tag="Ваша собственная музыка — прямо в Orca.",
-    sub="Слушайте свою коллекцию с ПК на Windows или из OneDrive в боковой панели Orca, с синхронными текстами и тремя скинами, и пусть любой агент станет вашим диджеем. Играет AIMP, бесплатный плеер.",
+    tag="Слушайте свою музыкальную коллекцию и управляйте ею прямо в Orca, пока работаете над проектами вместе с агентами.",
+    sub="На ПК с Windows или в OneDrive, с синхронными текстами, тремя скинами и диджеем, которым может управлять любой агент. Играет AIMP, бесплатный плеер.",
+    ver_alt="Последняя версия", cat_alt="В каталоге плагинов Orca",
     b3t="CD надевает цвета каждой обложки на глубоком чёрном, Винил — это кожа и сдержанное золото, Кассета — кассетная\nдека 80-х в пикселях. Нажмите на логотип, чтобы выбрать скин. Логотип живой: диск крутится, тонарм поднимается\nна паузе, катушки вращаются, только пока играет музыка.",
     b5t="Подключите личный OneDrive прямо из панели кодом, который вы подтверждаете на странице Microsoft с любого\nустройства. Его альбомы попадают в медиатеку с обложками, фото исполнителей и текстами, сразу ищутся и играют\nв AIMP потоком: на диск ничего не записывается. Только чтение.",
     b5a="Подключение OneDrive по коду, подключённая папка и медиатека, играющая трек из OneDrive",
@@ -292,8 +298,8 @@ for lang, file, name, guide in LANGS:
 </p>
 
 <p align="center">
-  <a href="https://github.com/icaceresc/b-side/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/icaceresc/b-side/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <img alt="{t['win_alt']}" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square">
+  <a href="https://github.com/icaceresc/b-side/releases/latest"><img alt="{t['ver_alt']}" src="https://img.shields.io/github/v/release/icaceresc/b-side?sort=semver&style=flat-square&label=version&color=0078D4"></a>
+  <a href="https://orca.dev/plugins/icaceresc.b-side"><img alt="{t['cat_alt']}" src="https://img.shields.io/badge/Orca-plugin%20catalog-2da44e?style=flat-square"></a>
   <a href="LICENSE"><img alt="{t['lic_alt']}" src="https://img.shields.io/badge/license-MIT-6e7781?style=flat-square"></a>
 </p>
 
